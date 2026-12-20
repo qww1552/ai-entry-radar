@@ -1,0 +1,14 @@
+---
+// 모든 화면 하단 고정 표시 (요구사항 8, 공모전 2.2)
+interface Props { asOfWeek: string | null }
+const { asOfWeek } = Astro.props;
+---
+<footer class="source-footer">
+  <p>측정 주차: {asOfWeek ?? "아직 없음"}</p>
+  <p>출처: GenRank.com · 네이버 데이터랩</p>
+  <p>AI 노출 ≠ 판매·품질 순위. 판정과 지표는 이 서비스가 GenRank 데이터로 계산한 값입니다.</p>
+</footer>
+<style>
+  .source-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.85rem; color: #555; }
+  .source-footer p { margin: 0.2rem 0; }
+</style>

@@ -1,0 +1,21 @@
+---
+import Base from "@/layouts/Base.astro";
+import { loadFeed } from "@/data/load";
+const feed = await loadFeed();
+const count = (v: string) => feed.judgments.filter((j) => j.verdict === v).length;
+---
+<Base title="판정 피드" asOfWeek={feed.asOfWeek}>
+  <h1>이번 주 AI 채널 판정</h1>
+  {feed.judgments.length === 0 ? (
+    <p>아직 계산된 판정이 없습니다. 주간 배치가 처음 실행되면 여기에 표시됩니다.</p>
+  ) : (
+    <>
+      <p>열린 창 {count("open")}곳 · 닫히기 시작한 창 {count("closing")}곳 · 판정 보류 {count("hold")}곳</p>
+      <ul>
+        {feed.judgments.map((j) => (
+          <li><a href={`/category/${j.genrankKey}/`}>{j.genrankKey}</a>: {j.verdict}</li>
+        ))}
+      </ul>
+    </>
+  )}
+</Base>

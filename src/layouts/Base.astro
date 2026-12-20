@@ -1,0 +1,25 @@
+---
+import SourceFooter from "@/components/SourceFooter.astro";
+interface Props { title: string; asOfWeek: string | null }
+const { title, asOfWeek } = Astro.props;
+---
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · AI 진입창 레이더</title>
+  </head>
+  <body>
+    <header>
+      <a href="/">AI 진입창 레이더</a>
+      <nav><a href="/methodology/">방법론·한계</a></nav>
+    </header>
+    <main><slot /></main>
+    <SourceFooter asOfWeek={asOfWeek} />
+  </body>
+</html>
+<style is:global>
+  body { font-family: system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; max-width: 960px; margin: 0 auto; padding: 1rem; line-height: 1.6; }
+  header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+</style>

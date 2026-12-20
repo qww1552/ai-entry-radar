@@ -1,0 +1,20 @@
+# gitleaks 기본 규칙 + 이 프로젝트 전용 규칙
+[extend]
+useDefault = true
+
+[[rules]]
+id = "genrank-api-key"
+description = "GenRank.com API key"
+regex = '''grk_[A-Za-z0-9_\-]{16,}'''
+keywords = ["grk_"]
+
+[[rules]]
+id = "postgres-url-with-password"
+description = "Postgres connection string with password"
+regex = '''postgres(?:ql)?://[^:\s/]+:[^@\s]+@[^\s'"]+'''
+keywords = ["postgres://", "postgresql://"]
+[rules.allowlist]
+regexes = ['''postgres://user:password@host/''']
+
+[allowlist]
+paths = ['''\.env\.example$''']

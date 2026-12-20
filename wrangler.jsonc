@@ -1,0 +1,9 @@
+// Cloudflare Workers 정적 자산 배포 (Worker 코드 없이 dist/만 서빙)
+{
+  "name": "ai-entry-radar",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

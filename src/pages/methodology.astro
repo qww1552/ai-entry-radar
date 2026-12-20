@@ -1,0 +1,10 @@
+---
+import Base from "@/layouts/Base.astro";
+import thresholds from "../../config/thresholds.json";
+---
+<Base title="방법론·한계" asOfWeek={null}>
+  <h1>방법론과 한계</h1>
+  <p>지표 공식, 임계값, 카테고리 매핑, 사용한 AI 도구는 3주 차에 이 페이지에 채웁니다.</p>
+  <h2>현재 임계값</h2>
+  <pre>{JSON.stringify(thresholds, null, 2)}</pre>
+</Base>

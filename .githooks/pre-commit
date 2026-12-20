@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# 커밋 전 시크릿 스캔. gitleaks가 없으면 경고만 하고 통과 (CI에서 다시 검사).
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --config .gitleaks.toml || {
+    echo "gitleaks: 시크릿으로 보이는 값이 있어 커밋을 막았습니다." >&2
+    exit 1
+  }
+else
+  echo "warning: gitleaks 미설치. 로컬 시크릿 스캔을 건너뜁니다 (CI에서 검사)." >&2
+fi
