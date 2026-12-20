@@ -8,22 +8,22 @@
 ## 구조
 
 ```
-GitHub Actions (월~수, /runs completed 확인 후)
+로컬 PC에서 주 1회 (월요일 이후, GenRank /runs 가 completed 일 때)
+  npm run weekly
   ├─ 수집: GenRank API, NAVER API HUB → Neon Postgres (원본 불변 저장)
   ├─ 계산: 지표 → 판정 → 파생 테이블
   ├─ 빌드: Astro 정적 사이트 (파생 테이블만 읽음)
-  └─ 배포: Cloudflare Workers 정적 자산
+  └─ 배포: Cloudflare Workers 정적 자산 (wrangler)
 ```
 
-방문자 요청 경로에는 서버와 외부 API 호출이 없습니다. API 키는 GitHub Actions 시크릿에만 있고 사이트에는 포함되지 않습니다.
+방문자 요청 경로에는 서버와 외부 API 호출이 없습니다. API 키는 로컬 `.env`에만 있고 배포된 사이트에는 포함되지 않습니다.
 
 | 영역 | 사용 |
 |---|---|
 | 화면 | Astro (정적 출력), TypeScript |
-| 배치 | Node.js 22, TypeScript (tsx) |
+| 배치 | Node.js 22, TypeScript (tsx), 로컬 실행 |
 | DB | Postgres (Neon), Drizzle ORM |
 | 호스팅 | Cloudflare Workers 정적 자산 |
-| 스케줄 | GitHub Actions |
 
 ## 로컬 실행
 
@@ -36,6 +36,12 @@ npm run dev               # http://localhost:4321
 npm test
 ```
 
+주간 갱신과 배포 (처음 한 번 `npx wrangler login`):
+
+```bash
+npm run weekly            # migrate → 수집·계산 → 빌드 → Cloudflare 배포
+```
+
 ## 환경 변수
 
 `.env.example` 참고. `.env`는 커밋하지 않습니다.
@@ -45,14 +51,12 @@ npm test
 | `DATABASE_URL` | 배치, 빌드 |
 | `GENRANK_API_KEY` | 배치 |
 | `NAVER_API_HUB_CLIENT_ID`, `NAVER_API_HUB_CLIENT_SECRET` | 배치 |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | 배포 (GitHub Actions) |
 
 ## 시크릿 보호
 
-- `.gitleaks.toml`: 기본 규칙 + GenRank 키(`grk_`), 비밀번호가 든 Postgres 주소
-- CI에서 gitleaks로 전체 이력 스캔
-- `npm install` 시 `.githooks/pre-commit`이 걸려, gitleaks가 설치돼 있으면 커밋 전에 스캔
-- GitHub 저장소 설정의 Secret scanning과 Push protection도 켭니다
+- `.env`는 `.gitignore`에 있고 `.env.example`만 커밋합니다
+- `npm install` 시 커밋 전 훅(`.githooks/pre-commit`)이 걸려 `scripts/check-secrets.mjs`가 GenRank 키(`grk_`), 비밀번호가 든 DB 주소, `.env` 파일 커밋을 막습니다. 전체 검사: `npm run check:secrets`
+- GitHub 저장소의 Secret scanning과 Push protection도 켜 둡니다
 
 ## 데이터 모델
 
@@ -66,4 +70,4 @@ npm test
 
 - Claude Code (Anthropic): 저장소 구조, 설정 파일, DB 스키마 초안, 코드 작성 보조. 모든 변경은 사람이 검토 후 커밋합니다.
 - `scripts/probe/`의 1일 차 API 확인 스크립트(Python 표준 라이브러리만 사용)도 Claude Code로 작성했습니다
-- 오픈소스 라이브러리: Astro, Drizzle ORM, postgres.js, Vitest, Wrangler, gitleaks (각 라이선스 따름)
+- 오픈소스 라이브러리: Astro, Drizzle ORM, postgres.js, Vitest, Wrangler (각 라이선스 따름)

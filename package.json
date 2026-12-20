@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -14,7 +16,9 @@
     "db:migrate": "drizzle-kit migrate",
     "batch:weekly": "tsx src/batch/run.ts",
     "deploy": "wrangler deploy",
-    "prepare": "git config core.hooksPath .githooks || true"
+    "prepare": "git config core.hooksPath .githooks || true",
+    "check:secrets": "node scripts/check-secrets.mjs --all",
+    "weekly": "npm run db:migrate && npm run batch:weekly && npm run build && npm run deploy"
   },
   "dependencies": {
     "astro": "^7.5.2",

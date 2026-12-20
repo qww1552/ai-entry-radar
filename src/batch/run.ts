@@ -1,5 +1,5 @@
 /**
- * 주간 배치 진입점 (요구사항 7.2). 지금은 뼈대만 있다.
+ * 주간 배치 진입점 (요구사항 7.2). 로컬에서 `npm run weekly`로 실행한다. 지금은 뼈대만 있다.
  *
  * 1. GenRank /runs 확인 → 대상 주차가 completed 가 아니면 status=skipped 로 끝낸다.
  * 2. GenRank 수집 (매핑된 카테고리만) → raw_responses 에 INSERT
