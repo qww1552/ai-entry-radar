@@ -43,7 +43,8 @@ jobs:
         run: npm run batch:weekly
         env:
           GENRANK_API_KEY: ${{ secrets.GENRANK_API_KEY }}
-          NAVER_API_HUB_KEY: ${{ secrets.NAVER_API_HUB_KEY }}
+          NAVER_API_HUB_CLIENT_ID: ${{ secrets.NAVER_API_HUB_CLIENT_ID }}
+          NAVER_API_HUB_CLIENT_SECRET: ${{ secrets.NAVER_API_HUB_CLIENT_SECRET }}
           BACKFILL_WEEKS: ${{ inputs.backfill_weeks || '0' }}
       - run: npm run build
         env:

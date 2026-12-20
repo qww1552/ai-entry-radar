@@ -44,7 +44,7 @@ npm test
 |---|---|
 | `DATABASE_URL` | 배치, 빌드 |
 | `GENRANK_API_KEY` | 배치 |
-| `NAVER_API_HUB_KEY` | 배치 |
+| `NAVER_API_HUB_CLIENT_ID`, `NAVER_API_HUB_CLIENT_SECRET` | 배치 |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | 배포 (GitHub Actions) |
 
 ## 시크릿 보호
@@ -65,4 +65,5 @@ npm test
 ## 사용한 AI 도구와 외부 코드
 
 - Claude Code (Anthropic): 저장소 구조, 설정 파일, DB 스키마 초안, 코드 작성 보조. 모든 변경은 사람이 검토 후 커밋합니다.
+- `scripts/probe/`의 1일 차 API 확인 스크립트(Python 표준 라이브러리만 사용)도 Claude Code로 작성했습니다
 - 오픈소스 라이브러리: Astro, Drizzle ORM, postgres.js, Vitest, Wrangler, gitleaks (각 라이선스 따름)

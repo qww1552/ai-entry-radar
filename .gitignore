@@ -9,3 +9,5 @@ dist/
 coverage/
 .DS_Store
 scripts/probe/output/
+scripts/probe/out/
+__pycache__/
