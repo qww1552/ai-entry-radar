@@ -11,3 +11,5 @@ coverage/
 scripts/probe/output/
 scripts/probe/out/
 __pycache__/
+data/raw/
+src/batch/_*.ts

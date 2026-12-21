@@ -27,6 +27,7 @@ export const rawResponses = pgTable("raw_responses", {
   source: sourceEnum("source").notNull(),
   endpoint: text("endpoint").notNull(),
   params: jsonb("params").notNull(),
+  requestKey: text("request_key").notNull(),
   /** 네이버: 같은 요청으로 받은 값끼리만 비교하기 위한 묶음 id */
   requestGroupId: uuid("request_group_id"),
   batchRunId: integer("batch_run_id"),
@@ -37,6 +38,8 @@ export const rawResponses = pgTable("raw_responses", {
   body: jsonb("body").notNull(),
 }, (t) => [
   index("raw_responses_endpoint_idx").on(t.source, t.endpoint, t.fetchedAt),
+  /** 같은 원본 파일을 두 번 넣지 않기 위한 키 (endpoint + 정렬된 params 의 해시) */
+  uniqueIndex("raw_responses_request_key").on(t.requestKey),
 ]);
 
 // ── 기준 정보 ───────────────────────────────────────────────────────────
@@ -56,23 +59,25 @@ export const categoryMapping = pgTable("category_mapping", {
   note: text("note"),
 }, (t) => [primaryKey({ columns: [t.genrankKey, t.naverCid] })]);
 
-export const brands = pgTable("brands", {
+/** 엔티티 → 브랜드 롤업 결과 (data/brand_aliases.csv, entity_overrides.csv 로 계산, 검토용) */
+export const entityBrands = pgTable("entity_brands", {
   entityId: text("entity_id").primaryKey(),
-  name: text("name").notNull(),
-  aliases: jsonb("aliases").$type<string[]>(),
+  entityName: text("entity_name").notNull(),
+  brand: text("brand").notNull(),
+  method: text("method").notNull(),
 });
 
 // ── AI 노출 구도 (GenRank) ──────────────────────────────────────────────
 
+/** 브랜드가 언급된 답변 수 (서비스 자리별). answers = 그 주 그 서비스의 전체 답변 수 */
 export const weeklyBrandMentions = pgTable("weekly_brand_mentions", {
   genrankKey: text("genrank_key").notNull(),
   weekStart: date("week_start").notNull(),
-  entityId: text("entity_id").notNull(),
-  modelId: text("model_id").notNull(),
+  brand: text("brand").notNull(),
+  slot: text("slot").notNull(),
   mentions: integer("mentions").notNull(),
-  trials: integer("trials").notNull(),
-  methodologyVersion: text("methodology_version").notNull(),
-}, (t) => [primaryKey({ columns: [t.genrankKey, t.weekStart, t.entityId, t.modelId] })]);
+  answers: integer("answers").notNull(),
+}, (t) => [primaryKey({ columns: [t.genrankKey, t.weekStart, t.brand, t.slot] })]);
 
 export const weeklyAiMetrics = pgTable("weekly_ai_metrics", {
   genrankKey: text("genrank_key").notNull(),
@@ -104,21 +109,24 @@ export const aiTrend = pgTable("ai_trend", {
 
 /** ratio 는 상대 지수 (한 요청 안의 최댓값 = 100). 절대 검색량 아님. */
 export const weeklyDemand = pgTable("weekly_demand", {
+  genrankKey: text("genrank_key").notNull(),
   naverCid: text("naver_cid").notNull(),
   weekStart: date("week_start").notNull(),
   requestGroupId: uuid("request_group_id").notNull(),
   ratio: doublePrecision("ratio").notNull(),
-}, (t) => [primaryKey({ columns: [t.naverCid, t.weekStart, t.requestGroupId] })]);
+}, (t) => [primaryKey({ columns: [t.genrankKey, t.naverCid, t.weekStart, t.requestGroupId] })]);
+/* naver_cid 에는 키워드 묶음(proxy 매핑)일 때 "kw:<키워드>" 를 넣는다. */
 
 export const demandMetrics = pgTable("demand_metrics", {
-  naverCid: text("naver_cid").notNull(),
+  genrankKey: text("genrank_key").notNull(),
   asOfWeek: date("as_of_week").notNull(),
   requestGroupId: uuid("request_group_id").notNull(),
   growth8w: doublePrecision("growth_8w"),
   slope8w: doublePrecision("slope_8w"),
   yoy: doublePrecision("yoy"),
   seasonalFlag: boolean("seasonal_flag").notNull().default(false),
-}, (t) => [primaryKey({ columns: [t.naverCid, t.asOfWeek] })]);
+  sufficient: boolean("sufficient").notNull().default(false),
+}, (t) => [primaryKey({ columns: [t.genrankKey, t.asOfWeek] })]);
 
 // ── 판정과 보조 데이터 ──────────────────────────────────────────────────
 
@@ -127,6 +135,8 @@ export const judgments = pgTable("judgments", {
   asOfWeek: date("as_of_week").notNull(),
   verdict: verdictEnum("verdict").notNull(),
   holdReason: text("hold_reason"),
+  /** 상세 화면이 쓰는 계산 결과 전체 (주차별 값, 원시 건수, 상위 브랜드, 서비스별 매트릭스 등) */
+  report: jsonb("report"),
   /** 판정에 쓴 모든 수치와 임계값 스냅샷 (화면의 "원시 건수 펼치기"용) */
   inputs: jsonb("inputs").notNull(),
   computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),

@@ -1,12 +1,15 @@
 {
-  "$comment": "판정 임계값. 방법론 페이지에 그대로 공개된다. 값은 1일 차 확인 후 조정 (요구사항 5.3, 5.4, 13).",
+  "$comment": "판정 임계값. 방법론 페이지에 그대로 공개된다. 공모전 MVP 기본값이며 조정 가능 (요구사항 5.3, 5.4, 13).",
   "demandGrowthMin": 0.10,
-  "effBrandsOpenMin": 5,
+  "effBrandsOpenMin": 15,
   "minAnswersPerWeek": 30,
   "minTrendWeeks": 4,
+  "levelWeeks": 4,
+  "trendWindowWeeks": 8,
   "topK": 5,
   "newEntrantLookbackWeeks": 4,
   "bootstrapIterations": 1000,
   "bootstrapSeed": 20270111,
-  "ciLevel": 0.95
+  "ciLevel": 0.95,
+  "weightedDefault": true
 }

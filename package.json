@@ -14,11 +14,12 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "batch:weekly": "tsx src/batch/run.ts",
+    "batch:weekly": "tsx src/batch/run.ts all",
     "deploy": "wrangler deploy",
     "prepare": "git config core.hooksPath .githooks || true",
     "check:secrets": "node scripts/check-secrets.mjs --all",
-    "weekly": "npm run db:migrate && npm run batch:weekly && npm run build && npm run deploy"
+    "weekly": "npm run db:migrate && npm run batch:weekly && npm run build && npm run deploy",
+    "batch": "tsx src/batch/run.ts"
   },
   "dependencies": {
     "astro": "^7.5.2",

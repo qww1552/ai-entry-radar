@@ -33,12 +33,6 @@ CREATE TABLE "batch_runs" (
 	"error" text
 );
 --> statement-breakpoint
-CREATE TABLE "brands" (
-	"entity_id" text PRIMARY KEY NOT NULL,
-	"name" text NOT NULL,
-	"aliases" jsonb
-);
---> statement-breakpoint
 CREATE TABLE "categories" (
 	"genrank_key" text PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
@@ -65,14 +59,22 @@ CREATE TABLE "citation_mix" (
 );
 --> statement-breakpoint
 CREATE TABLE "demand_metrics" (
-	"naver_cid" text NOT NULL,
+	"genrank_key" text NOT NULL,
 	"as_of_week" date NOT NULL,
 	"request_group_id" uuid NOT NULL,
 	"growth_8w" double precision,
 	"slope_8w" double precision,
 	"yoy" double precision,
 	"seasonal_flag" boolean DEFAULT false NOT NULL,
-	CONSTRAINT "demand_metrics_naver_cid_as_of_week_pk" PRIMARY KEY("naver_cid","as_of_week")
+	"sufficient" boolean DEFAULT false NOT NULL,
+	CONSTRAINT "demand_metrics_genrank_key_as_of_week_pk" PRIMARY KEY("genrank_key","as_of_week")
+);
+--> statement-breakpoint
+CREATE TABLE "entity_brands" (
+	"entity_id" text PRIMARY KEY NOT NULL,
+	"entity_name" text NOT NULL,
+	"brand" text NOT NULL,
+	"method" text NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "fetch_queue" (
@@ -92,6 +94,7 @@ CREATE TABLE "judgments" (
 	"as_of_week" date NOT NULL,
 	"verdict" "verdict" NOT NULL,
 	"hold_reason" text,
+	"report" jsonb,
 	"inputs" jsonb NOT NULL,
 	"computed_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "judgments_genrank_key_as_of_week_pk" PRIMARY KEY("genrank_key","as_of_week")
@@ -111,6 +114,7 @@ CREATE TABLE "raw_responses" (
 	"source" "source" NOT NULL,
 	"endpoint" text NOT NULL,
 	"params" jsonb NOT NULL,
+	"request_key" text NOT NULL,
 	"request_group_id" uuid,
 	"batch_run_id" integer,
 	"fetched_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -138,22 +142,23 @@ CREATE TABLE "weekly_ai_metrics" (
 CREATE TABLE "weekly_brand_mentions" (
 	"genrank_key" text NOT NULL,
 	"week_start" date NOT NULL,
-	"entity_id" text NOT NULL,
-	"model_id" text NOT NULL,
+	"brand" text NOT NULL,
+	"slot" text NOT NULL,
 	"mentions" integer NOT NULL,
-	"trials" integer NOT NULL,
-	"methodology_version" text NOT NULL,
-	CONSTRAINT "weekly_brand_mentions_genrank_key_week_start_entity_id_model_id_pk" PRIMARY KEY("genrank_key","week_start","entity_id","model_id")
+	"answers" integer NOT NULL,
+	CONSTRAINT "weekly_brand_mentions_genrank_key_week_start_brand_slot_pk" PRIMARY KEY("genrank_key","week_start","brand","slot")
 );
 --> statement-breakpoint
 CREATE TABLE "weekly_demand" (
+	"genrank_key" text NOT NULL,
 	"naver_cid" text NOT NULL,
 	"week_start" date NOT NULL,
 	"request_group_id" uuid NOT NULL,
 	"ratio" double precision NOT NULL,
-	CONSTRAINT "weekly_demand_naver_cid_week_start_request_group_id_pk" PRIMARY KEY("naver_cid","week_start","request_group_id")
+	CONSTRAINT "weekly_demand_genrank_key_naver_cid_week_start_request_group_id_pk" PRIMARY KEY("genrank_key","naver_cid","week_start","request_group_id")
 );
 --> statement-breakpoint
 ALTER TABLE "category_mapping" ADD CONSTRAINT "category_mapping_genrank_key_categories_genrank_key_fk" FOREIGN KEY ("genrank_key") REFERENCES "public"."categories"("genrank_key") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "fetch_queue_dedupe" ON "fetch_queue" USING btree ("source","endpoint","params");--> statement-breakpoint
-CREATE INDEX "raw_responses_endpoint_idx" ON "raw_responses" USING btree ("source","endpoint","fetched_at");
+CREATE INDEX "raw_responses_endpoint_idx" ON "raw_responses" USING btree ("source","endpoint","fetched_at");--> statement-breakpoint
+CREATE UNIQUE INDEX "raw_responses_request_key" ON "raw_responses" USING btree ("request_key");
