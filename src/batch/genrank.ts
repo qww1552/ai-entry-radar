@@ -36,18 +36,14 @@ export class GenRankClient {
   private lastCall = 0;
   private minIntervalMs = 2100; // 30/분 기준. 헤더를 보면 갱신한다.
 
-  /**
-   * @param known DB raw_responses 에 이미 있는 요청 키 (sync.ts requestKey). 다른 PC에서 실행해 로컬 캐시가 비어 있어도
-   *              DB에 있는 지난 주차를 다시 받지 않게 한다.
-   */
-  constructor(private opts: { key?: string; reserve?: number; log?: (m: string) => void; known?: (source: string, endpoint: string, params: Record<string, unknown>) => boolean } = {}) {}
+  constructor(private opts: { key?: string; reserve?: number; log?: (m: string) => void } = {}) {}
 
-  /** 응답 본문이 필요 없을 때: 로컬 캐시나 DB에 이미 있으면 부르지 않는다. 새로 받았으면 true. */
+  /** 응답 본문이 필요 없을 때: 원본 캐시에 이미 있으면 부르지 않는다 (파일을 열지 않음). 새로 받았으면 true. */
   async ensure(endpoint: string, params: Record<string, string | number | undefined> = {}, fo: FetchOptions = {}): Promise<boolean> {
     const p: Record<string, unknown> = { language: "ko", ...params };
     for (const k of Object.keys(p)) if (p[k] === undefined) delete p[k];
     const cacheParams = fo.cacheTag ? { ...p, __tag: fo.cacheTag } : p;
-    if (this.opts.known?.("genrank", endpoint, cacheParams) || await getCached("genrank", endpoint, cacheParams)) {
+    if (await getCached("genrank", endpoint, cacheParams)) {
       this.stats.cacheHits++;
       return false;
     }

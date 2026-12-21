@@ -1,394 +1,356 @@
 {
-  "id": "341c7ef5-c36a-4d2b-8477-c3222b0268ea",
+  "version": "6",
+  "dialect": "sqlite",
+  "id": "1ad49ea6-8750-445f-b2d1-d71380325f4e",
   "prevId": "00000000-0000-0000-0000-000000000000",
-  "version": "7",
-  "dialect": "postgresql",
   "tables": {
-    "public.ai_trend": {
+    "ai_trend": {
       "name": "ai_trend",
-      "schema": "",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "as_of_week": {
           "name": "as_of_week",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "weighted": {
           "name": "weighted",
-          "type": "boolean",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "slope": {
           "name": "slope",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "ci_low": {
           "name": "ci_low",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "ci_high": {
           "name": "ci_high",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "n_weeks": {
           "name": "n_weeks",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "bootstrap_iterations": {
           "name": "bootstrap_iterations",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "bootstrap_seed": {
           "name": "bootstrap_seed",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "ai_trend_genrank_key_as_of_week_weighted_pk": {
-          "name": "ai_trend_genrank_key_as_of_week_weighted_pk",
           "columns": [
             "genrank_key",
             "as_of_week",
             "weighted"
-          ]
+          ],
+          "name": "ai_trend_genrank_key_as_of_week_weighted_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.api_usage": {
-      "name": "api_usage",
-      "schema": "",
-      "columns": {
-        "source": {
-          "name": "source",
-          "type": "source",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "day": {
-          "name": "day",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "calls": {
-          "name": "calls",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "api_usage_source_day_pk": {
-          "name": "api_usage_source_day_pk",
-          "columns": [
-            "source",
-            "day"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.batch_runs": {
+    "batch_runs": {
       "name": "batch_runs",
-      "schema": "",
       "columns": {
         "id": {
           "name": "id",
-          "type": "bigserial",
+          "type": "integer",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": true
         },
         "started_at": {
           "name": "started_at",
-          "type": "timestamp with time zone",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "autoincrement": false
         },
         "finished_at": {
           "name": "finished_at",
-          "type": "timestamp with time zone",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "status": {
           "name": "status",
-          "type": "run_status",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'running'"
+          "autoincrement": false
         },
         "target_week": {
           "name": "target_week",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "api_calls_used": {
           "name": "api_calls_used",
           "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false,
           "default": 0
-        },
-        "error": {
-          "name": "error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.categories": {
-      "name": "categories",
-      "schema": "",
-      "columns": {
-        "genrank_key": {
-          "name": "genrank_key",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "name": {
-          "name": "name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parent_path": {
-          "name": "parent_path",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "mapped": {
-          "name": "mapped",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.category_mapping": {
-      "name": "category_mapping",
-      "schema": "",
-      "columns": {
-        "genrank_key": {
-          "name": "genrank_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "naver_cid": {
-          "name": "naver_cid",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "naver_keywords": {
-          "name": "naver_keywords",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "match_quality": {
-          "name": "match_quality",
-          "type": "match_quality",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
         },
         "note": {
           "name": "note",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "category_mapping_genrank_key_categories_genrank_key_fk": {
-          "name": "category_mapping_genrank_key_categories_genrank_key_fk",
-          "tableFrom": "category_mapping",
-          "tableTo": "categories",
-          "columnsFrom": [
-            "genrank_key"
-          ],
-          "columnsTo": [
-            "genrank_key"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "category_mapping_genrank_key_naver_cid_pk": {
-          "name": "category_mapping_genrank_key_naver_cid_pk",
-          "columns": [
-            "genrank_key",
-            "naver_cid"
-          ]
-        }
-      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.citation_mix": {
-      "name": "citation_mix",
-      "schema": "",
+    "categories": {
+      "name": "categories",
+      "columns": {
+        "genrank_key": {
+          "name": "genrank_key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "mapped": {
+          "name": "mapped",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "category_mapping": {
+      "name": "category_mapping",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
-        "week_start": {
-          "name": "week_start",
-          "type": "date",
+        "naver_cid": {
+          "name": "naver_cid",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
-        "type": {
-          "name": "type",
-          "type": "citation_type",
-          "typeSchema": "public",
+        "naver_mode": {
+          "name": "naver_mode",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
-        "count": {
-          "name": "count",
-          "type": "integer",
+        "naver_keywords": {
+          "name": "naver_keywords",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false,
+          "autoincrement": false
         },
-        "share": {
-          "name": "share",
-          "type": "double precision",
+        "match_quality": {
+          "name": "match_quality",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
-        "citation_mix_genrank_key_week_start_type_pk": {
-          "name": "citation_mix_genrank_key_week_start_type_pk",
+        "category_mapping_genrank_key_naver_cid_pk": {
           "columns": [
             "genrank_key",
-            "week_start",
-            "type"
-          ]
+            "naver_cid"
+          ],
+          "name": "category_mapping_genrank_key_naver_cid_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.demand_metrics": {
-      "name": "demand_metrics",
-      "schema": "",
+    "citation_mix": {
+      "name": "citation_mix",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "as_of_week": {
           "name": "as_of_week",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "share": {
+          "name": "share",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {
+        "citation_mix_genrank_key_as_of_week_type_pk": {
+          "columns": [
+            "genrank_key",
+            "as_of_week",
+            "type"
+          ],
+          "name": "citation_mix_genrank_key_as_of_week_type_pk"
+        }
+      },
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
+    "demand_metrics": {
+      "name": "demand_metrics",
+      "columns": {
+        "genrank_key": {
+          "name": "genrank_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "as_of_week": {
+          "name": "as_of_week",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         },
         "request_group_id": {
           "name": "request_group_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false,
+          "autoincrement": false
         },
         "growth_8w": {
           "name": "growth_8w",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "slope_8w": {
           "name": "slope_8w",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "yoy": {
           "name": "yoy",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "seasonal_flag": {
           "name": "seasonal_flag",
-          "type": "boolean",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false,
           "default": false
         },
         "sufficient": {
           "name": "sufficient",
-          "type": "boolean",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false,
           "default": false
         }
       },
@@ -396,666 +358,523 @@
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "demand_metrics_genrank_key_as_of_week_pk": {
-          "name": "demand_metrics_genrank_key_as_of_week_pk",
           "columns": [
             "genrank_key",
             "as_of_week"
-          ]
+          ],
+          "name": "demand_metrics_genrank_key_as_of_week_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.entity_brands": {
+    "entity_brands": {
       "name": "entity_brands",
-      "schema": "",
       "columns": {
         "entity_id": {
           "name": "entity_id",
           "type": "text",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "entity_name": {
           "name": "entity_name",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "brand": {
           "name": "brand",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "method": {
           "name": "method",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
+        },
+        "answers": {
+          "name": "answers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.fetch_queue": {
-      "name": "fetch_queue",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigserial",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "source": {
-          "name": "source",
-          "type": "source",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "endpoint": {
-          "name": "endpoint",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "params": {
-          "name": "params",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "priority": {
-          "name": "priority",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 100
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "done_at": {
-          "name": "done_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_error": {
-          "name": "last_error",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "fetch_queue_dedupe": {
-          "name": "fetch_queue_dedupe",
-          "columns": [
-            {
-              "expression": "source",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "endpoint",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "params",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.judgments": {
+    "judgments": {
       "name": "judgments",
-      "schema": "",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "as_of_week": {
           "name": "as_of_week",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "verdict": {
           "name": "verdict",
-          "type": "verdict",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "hold_reason": {
           "name": "hold_reason",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "report": {
-          "name": "report",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "inputs": {
           "name": "inputs",
-          "type": "jsonb",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "computed_at": {
           "name": "computed_at",
-          "type": "timestamp with time zone",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "judgments_genrank_key_as_of_week_pk": {
-          "name": "judgments_genrank_key_as_of_week_pk",
           "columns": [
             "genrank_key",
             "as_of_week"
-          ]
+          ],
+          "name": "judgments_genrank_key_as_of_week_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.open_questions": {
+    "open_questions": {
       "name": "open_questions",
-      "schema": "",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "as_of_week": {
           "name": "as_of_week",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "question_slug": {
           "name": "question_slug",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "question_text": {
           "name": "question_text",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "question_hhi": {
           "name": "question_hhi",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
+        },
+        "answers": {
+          "name": "answers",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "open_questions_genrank_key_as_of_week_question_slug_pk": {
-          "name": "open_questions_genrank_key_as_of_week_question_slug_pk",
           "columns": [
             "genrank_key",
             "as_of_week",
             "question_slug"
-          ]
+          ],
+          "name": "open_questions_genrank_key_as_of_week_question_slug_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.raw_responses": {
-      "name": "raw_responses",
-      "schema": "",
+    "raw_index": {
+      "name": "raw_index",
       "columns": {
-        "id": {
-          "name": "id",
-          "type": "bigserial",
+        "request_key": {
+          "name": "request_key",
+          "type": "text",
           "primaryKey": true,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "source": {
           "name": "source",
-          "type": "source",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "endpoint": {
           "name": "endpoint",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "params": {
           "name": "params",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "request_key": {
-          "name": "request_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "request_group_id": {
           "name": "request_group_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "batch_run_id": {
-          "name": "batch_run_id",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "fetched_at": {
           "name": "fetched_at",
-          "type": "timestamp with time zone",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "now()"
+          "autoincrement": false
         },
         "http_status": {
           "name": "http_status",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "etag": {
           "name": "etag",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "stale": {
           "name": "stale",
-          "type": "boolean",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
+          "autoincrement": false,
           "default": false
         },
-        "body": {
-          "name": "body",
-          "type": "jsonb",
+        "r2_key": {
+          "name": "r2_key",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
+        },
+        "body_sha256": {
+          "name": "body_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "bytes": {
+          "name": "bytes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
         }
       },
       "indexes": {
-        "raw_responses_endpoint_idx": {
-          "name": "raw_responses_endpoint_idx",
+        "raw_index_endpoint_idx": {
+          "name": "raw_index_endpoint_idx",
           "columns": [
-            {
-              "expression": "source",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "endpoint",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fetched_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
+            "source",
+            "endpoint",
+            "fetched_at"
           ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "raw_responses_request_key": {
-          "name": "raw_responses_request_key",
-          "columns": [
-            {
-              "expression": "request_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
+          "isUnique": false
         }
       },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.weekly_ai_metrics": {
+    "weekly_ai_metrics": {
       "name": "weekly_ai_metrics",
-      "schema": "",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "week_start": {
           "name": "week_start",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "weighted": {
           "name": "weighted",
-          "type": "boolean",
+          "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "hhi": {
           "name": "hhi",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "eff_brands": {
           "name": "eff_brands",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
+        },
+        "eff_ci_low": {
+          "name": "eff_ci_low",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "eff_ci_high": {
+          "name": "eff_ci_high",
+          "type": "real",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
         },
         "cr3": {
           "name": "cr3",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "new_entrant_rate": {
           "name": "new_entrant_rate",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "rank_mobility": {
           "name": "rank_mobility",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "consensus": {
           "name": "consensus",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": false
+          "notNull": false,
+          "autoincrement": false
         },
         "n_answers": {
           "name": "n_answers",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "methodology_version": {
           "name": "methodology_version",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "weekly_ai_metrics_genrank_key_week_start_weighted_pk": {
-          "name": "weekly_ai_metrics_genrank_key_week_start_weighted_pk",
           "columns": [
             "genrank_key",
             "week_start",
             "weighted"
-          ]
+          ],
+          "name": "weekly_ai_metrics_genrank_key_week_start_weighted_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.weekly_brand_mentions": {
+    "weekly_brand_mentions": {
       "name": "weekly_brand_mentions",
-      "schema": "",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "week_start": {
           "name": "week_start",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "brand": {
           "name": "brand",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "slot": {
           "name": "slot",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "mentions": {
           "name": "mentions",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "answers": {
           "name": "answers",
           "type": "integer",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "weekly_brand_mentions_genrank_key_week_start_brand_slot_pk": {
-          "name": "weekly_brand_mentions_genrank_key_week_start_brand_slot_pk",
           "columns": [
             "genrank_key",
             "week_start",
             "brand",
             "slot"
-          ]
+          ],
+          "name": "weekly_brand_mentions_genrank_key_week_start_brand_slot_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     },
-    "public.weekly_demand": {
+    "weekly_demand": {
       "name": "weekly_demand",
-      "schema": "",
       "columns": {
         "genrank_key": {
           "name": "genrank_key",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "naver_cid": {
           "name": "naver_cid",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "week_start": {
           "name": "week_start",
-          "type": "date",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "request_group_id": {
           "name": "request_group_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         },
         "ratio": {
           "name": "ratio",
-          "type": "double precision",
+          "type": "real",
           "primaryKey": false,
-          "notNull": true
+          "notNull": true,
+          "autoincrement": false
         }
       },
       "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "weekly_demand_genrank_key_naver_cid_week_start_request_group_id_pk": {
-          "name": "weekly_demand_genrank_key_naver_cid_week_start_request_group_id_pk",
           "columns": [
             "genrank_key",
             "naver_cid",
             "week_start",
             "request_group_id"
-          ]
+          ],
+          "name": "weekly_demand_genrank_key_naver_cid_week_start_request_group_id_pk"
         }
       },
       "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
+      "checkConstraints": {}
     }
   },
-  "enums": {
-    "public.citation_type": {
-      "name": "citation_type",
-      "schema": "public",
-      "values": [
-        "portal",
-        "social",
-        "community",
-        "directory",
-        "shopping",
-        "media",
-        "reference",
-        "public",
-        "other"
-      ]
-    },
-    "public.match_quality": {
-      "name": "match_quality",
-      "schema": "public",
-      "values": [
-        "exact",
-        "partial",
-        "proxy"
-      ]
-    },
-    "public.run_status": {
-      "name": "run_status",
-      "schema": "public",
-      "values": [
-        "running",
-        "completed",
-        "failed",
-        "skipped"
-      ]
-    },
-    "public.source": {
-      "name": "source",
-      "schema": "public",
-      "values": [
-        "genrank",
-        "naver"
-      ]
-    },
-    "public.verdict": {
-      "name": "verdict",
-      "schema": "public",
-      "values": [
-        "open",
-        "closing",
-        "cooling",
-        "locked",
-        "hold"
-      ]
-    }
-  },
-  "schemas": {},
-  "sequences": {},
-  "roles": {},
-  "policies": {},
   "views": {},
+  "enums": {},
   "_meta": {
-    "columns": {},
     "schemas": {},
-    "tables": {}
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "indexes": {}
   }
 }

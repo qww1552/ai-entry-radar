@@ -12,19 +12,19 @@
     "preview": "astro preview",
     "typecheck": "astro check && tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "db:migrate": "wrangler d1 migrations apply ai-entry-radar --remote",
     "batch:weekly": "tsx src/batch/run.ts all",
     "deploy": "wrangler deploy",
     "prepare": "git config core.hooksPath .githooks || true",
     "check:secrets": "node scripts/check-secrets.mjs --all",
     "weekly": "npm run db:migrate && npm run batch:weekly && npm run build && npm run deploy",
-    "batch": "tsx src/batch/run.ts"
+    "batch": "tsx src/batch/run.ts",
+    "db:generate": "drizzle-kit generate",
+    "cf:setup": "wrangler d1 create ai-entry-radar && wrangler r2 bucket create ai-entry-radar-raw"
   },
   "dependencies": {
     "astro": "^7.5.2",
-    "drizzle-orm": "^0.45.4",
-    "postgres": "^4.3.0"
+    "drizzle-orm": "^0.45.4"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

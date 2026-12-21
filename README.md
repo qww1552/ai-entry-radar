@@ -11,27 +11,27 @@
 로컬 PC에서 주 1회 (월요일 이후, GenRank /runs 가 completed 일 때)
   npm run weekly
   ├─ collect: GenRank API, NAVER API HUB → 원본 캐시(RAW_DIR, 받은 그대로 JSON)
-  ├─ sync:    원본 캐시 → Neon Postgres raw_responses (INSERT 만)
-  ├─ compute: 원본 → 지표 → 판정 → 파생 테이블 (결정적, 부트스트랩 시드 고정)
-  ├─ build:   Astro 정적 사이트 (파생 테이블만 읽음)
+  ├─ compute: 원본 → 지표 → 판정 → data/derived/feed.json (결정적, 부트스트랩 시드 고정)
+  ├─ publish: 새 원본 → Cloudflare R2 (gzip 묶음) + D1 raw_index, 계산 결과 → D1 파생 테이블
+  ├─ build:   Astro 정적 사이트 (계산 결과만 읽음)
   └─ deploy:  Cloudflare Workers 정적 자산 (wrangler)
 ```
 
-방문자 요청 경로에는 서버와 외부 API 호출이 없습니다. API 키는 로컬 `.env`에만 있고 배포된 사이트에는 포함되지 않습니다.
+방문자 요청 경로에는 서버, DB, 외부 API 호출이 없습니다. API 키는 로컬 `.env`에만 있고 배포된 사이트에는 포함되지 않습니다.
 그래서 2027-01-20 이후 GenRank 기본 한도(하루 100회)로 돌아가도 사이트는 그대로 동작합니다.
 
 | 영역 | 사용 |
 |---|---|
 | 화면 | Astro (정적 출력), TypeScript, 차트는 빌드 시점 SVG (외부 차트 라이브러리 없음) |
 | 배치 | Node.js 22, TypeScript (tsx), 로컬 실행 |
-| DB | Postgres (Neon), Drizzle ORM |
+| 저장 | Cloudflare D1 (계산 결과, 원본 목록), Cloudflare R2 (원본 응답), 스키마·마이그레이션은 Drizzle |
 | 호스팅 | Cloudflare Workers 정적 자산 |
 
 ### 한도 관리 (GenRank)
 
 - 분당 한도는 응답 헤더(`X-RateLimit-*`)를 따라 맞추고, 429/503 은 `Retry-After` 만큼 기다려 재시도합니다.
 - 일 한도(`X-Quota-Remaining`)가 바닥나면 멈추고, 다음 날 같은 명령으로 이어서 받습니다.
-- 지난 주차 응답은 바뀌지 않으므로 한 번만 받습니다 (로컬 캐시 또는 DB에 있으면 건너뜀).
+- 지난 주차 응답은 바뀌지 않으므로 한 번만 받습니다 (원본 캐시에 있으면 건너뜀, 새 PC에서는 `restore` 로 R2 에서 먼저 받음).
 - 질문 × 주차별 전체 답변(`/questions/{slug}/results?week=`)을 받습니다. 20개 카테고리 약 140개 질문이라
   한 주에 약 140회입니다. 공모전 한도(하루 1,000회)가 있는 동안 2026-10-25 주부터 과거 주차를 모두 채워 둡니다.
 
@@ -39,19 +39,26 @@
 
 ```bash
 npm install
-cp .env.example .env      # 값 채우기 (DB 없이도 화면은 "데이터 없음" 상태로 뜹니다)
-npm run db:migrate        # DATABASE_URL 필요
+cp .env.example .env      # 값 채우기 (계산 결과가 없어도 화면은 "데이터 없음" 상태로 뜹니다)
 npm run batch -- collect  # 수집 (API 키 필요). 한도에 걸리면 다음 날 다시 실행
-npm run batch -- sync     # 원본 → DB
-npm run batch -- compute  # 지표·판정 계산
+npm run batch -- compute  # 지표·판정 계산 → data/derived/feed.json
 npm run dev               # http://localhost:4321
 npm test
+```
+
+Cloudflare 처음 설정 (한 번만):
+
+```bash
+npx wrangler login        # 브라우저로 로그인, 키를 파일에 두지 않음
+npm run cf:setup          # D1 데이터베이스와 R2 버킷 생성 → 나온 database_id 를 wrangler.jsonc 에 넣기
+npm run db:migrate        # D1 테이블 만들기
+npm run batch -- restore  # (다른 PC에서 이어 받을 때) R2 의 원본을 내려받아 지난 주차를 다시 받지 않음
 ```
 
 주간 갱신과 배포 (처음 한 번 `npx wrangler login`):
 
 ```bash
-npm run weekly            # migrate → collect·sync·compute → 빌드 → Cloudflare 배포
+npm run weekly            # migrate → collect·compute·publish → 빌드 → Cloudflare 배포
 ```
 
 ## 환경 변수
@@ -60,7 +67,6 @@ npm run weekly            # migrate → collect·sync·compute → 빌드 → Cl
 
 | 이름 | 쓰는 곳 |
 |---|---|
-| `DATABASE_URL` | 배치, 빌드 |
 | `GENRANK_API_KEY` | 배치 |
 | `NAVER_API_HUB_CLIENT_ID`, `NAVER_API_HUB_CLIENT_SECRET` | 배치 |
 | `RAW_DIR` (선택) | 원본 캐시 위치, 기본 `data/raw` (git 제외) |
@@ -73,7 +79,7 @@ npm run weekly            # migrate → collect·sync·compute → 빌드 → Cl
 
 ## 데이터 모델
 
-`src/db/schema.ts` 참고. `raw_responses`는 INSERT만 하고, 지표와 판정은 원본에서 언제든 재계산합니다. 네이버 지수는 같은 요청 안에서만 비교할 수 있어 `request_group_id`를 함께 저장합니다.
+`src/db/schema.ts` 참고. 원본 응답은 R2 에 추가만 하고(`raw_index` 가 목록), 지표와 판정은 원본에서 언제든 재계산해 D1 파생 테이블을 통째로 바꿉니다. 네이버 지수는 같은 요청 안에서만 비교할 수 있어 `request_group_id`를 함께 저장합니다.
 
 ## 지표와 판정 요약
 
@@ -92,4 +98,4 @@ npm run weekly            # migrate → collect·sync·compute → 빌드 → Cl
 
 - Claude Code (Anthropic): 저장소 구조, 설정 파일, DB 스키마, 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 합니다.
 - `scripts/probe/`의 1일 차 API 확인 스크립트(Python 표준 라이브러리만 사용)도 Claude Code로 작성했습니다
-- 오픈소스 라이브러리: Astro, Drizzle ORM, postgres.js, Vitest, Wrangler, tsx, dotenv (각 라이선스 따름)
+- 오픈소스 라이브러리: Astro, Drizzle ORM, Vitest, Wrangler, tsx, dotenv (각 라이선스 따름)
