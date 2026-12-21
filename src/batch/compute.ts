@@ -108,7 +108,7 @@ async function writeDerived(db: ReturnType<typeof getDb>["db"], sql: ReturnType<
       await tx.insert(t.categories).values({ genrankKey: m.genrankKey, name: m.genrankName, mapped: true })
         .onConflictDoUpdate({ target: t.categories.genrankKey, set: { name: m.genrankName, mapped: true } });
       await tx.delete(t.categoryMapping).where(dsql`${t.categoryMapping.genrankKey} = ${m.genrankKey}`);
-      const codes = m.matchQuality === "proxy" ? [m.naverCids[0]] : m.naverCids;
+      const codes = m.naverMode === "keywords" ? [m.naverCids[0]] : m.naverCids;
       for (const cid of codes) {
         await tx.insert(t.categoryMapping).values({ genrankKey: m.genrankKey, naverCid: cid, naverKeywords: m.naverKeywords, matchQuality: m.matchQuality, note: m.note });
       }

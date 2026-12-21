@@ -3,8 +3,8 @@
  *
  * - ratio 는 "한 요청 안의 최댓값 = 100" 인 상대 지수다. 다른 요청끼리는 비교하지 않는다.
  *   그래서 카테고리 하나의 2년치(주간)를 요청 하나로 받고, 지표도 그 요청 안에서만 계산한다.
- * - exact/partial 매핑: 분야 추이 API, 매핑된 cid 들을 한 묶음(param)으로 조회.
- * - proxy 매핑: 상위 분야 cid 안의 키워드 추이 API (키워드 최대 5개, 같은 요청이라 합산 가능).
+ * - naver_mode=category: 분야 추이 API, cid 마다 묶음 하나 (최대 3개, 같은 요청이라 합산 가능).
+ * - naver_mode=keywords: 분야 cid 안의 키워드 추이 API (키워드 최대 5개).
  * - 네이버 주간은 월요일 시작이다. 월요일~일요일로 맞춰 요청해 마지막 주가 잘리지 않게 한다.
  */
 import { randomUUID } from "node:crypto";
@@ -29,7 +29,7 @@ export function lastCompleteNaverMonday(today = new Date()): string {
 export function demandRequest(m: CategoryMap, endMonday: string) {
   const startDate = addDays(endMonday, -7 * (DEMAND_HISTORY_WEEKS - 1));
   const endDate = addDays(endMonday, 6);
-  if (m.matchQuality === "proxy") {
+  if (m.naverMode === "keywords") {
     return {
       endpoint: "/shopping/v1/category/keywords",
       body: {

@@ -70,7 +70,7 @@ export async function collectGenrank(client: GenRankClient, mapping: CategoryMap
       }
       // 질문 결과 응답은 몇 초씩 걸려서 동시에 몇 개를 띄운다. 시작 간격은 클라이언트가 분당 한도에 맞춘다.
       await pool(slugs, Number(process.env.GENRANK_CONCURRENCY ?? 4), (slug) =>
-        client.get(`/questions/${encodeURIComponent(slug)}/results`, { week }, { acceptStatus: [404] }));
+        client.ensure(`/questions/${encodeURIComponent(slug)}/results`, { week }, { acceptStatus: [404] }));
       const n = slugs.length;
       questionWeeks += n;
       log(`  ${week}: 질문 ${n}개 (누적 API ${client.stats.calls - before.calls}회, 캐시 ${client.stats.cacheHits - before.hits}회, 오늘 남은 한도 ${client.stats.quotaRemaining ?? "?"})`);

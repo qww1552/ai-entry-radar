@@ -1,0 +1,75 @@
+---
+import Base from "@/layouts/Base.astro";
+import VerdictBadge from "@/components/VerdictBadge.astro";
+import { loadFeed } from "@/data/load";
+import { loadThresholds } from "@/lib/thresholds";
+import { num, signedPct, VERDICT_ICON } from "@/lib/format";
+import type { Verdict } from "@/metrics/verdict";
+const feed = await loadFeed();
+const th = loadThresholds();
+const pts = feed.reports
+  .map((r) => ({ r, x: r.demand.metrics.growth8w, y: r.level.weighted.eff, size: r.level.weighted.nMentions }))
+  .filter((p): p is typeof p & { x: number; y: number } => p.x !== null && p.y !== null && Number.isFinite(p.x));
+const W = 720, H = 460, L = 56, R = 20, T = 20, B = 48;
+const xs0 = pts.map((p) => p.x).concat([th.demandGrowthMin, 0]);
+const ys0 = pts.map((p) => p.y).concat([th.effBrandsOpenMin]);
+const xMin = Math.min(...xs0) - 0.05, xMax = Math.max(...xs0) + 0.05;
+const yMin = 0, yMax = Math.ceil((Math.max(...ys0) * 1.1) / 10) * 10;
+const sx = (v: number) => L + ((v - xMin) / (xMax - xMin)) * (W - L - R);
+const sy = (v: number) => T + (1 - (v - yMin) / (yMax - yMin)) * (H - T - B);
+const maxSize = Math.max(1, ...pts.map((p) => p.size));
+const rad = (s: number) => 6 + 12 * Math.sqrt(s / maxSize);
+const xTicks: number[] = []; for (let v = Math.ceil(xMin * 10) / 10; v <= xMax; v += 0.1) xTicks.push(+v.toFixed(2));
+const yTicks: number[] = []; for (let v = 0; v <= yMax; v += 10) yTicks.push(v);
+const colorVar = (v: Verdict) => `var(--v-${v})`;
+---
+<Base title="4분면 맵" asOfWeek={feed.asOfWeek}>
+  <h1>4분면 맵</h1>
+  <p class="muted">가로축은 네이버 쇼핑 수요 증가율(최근 8주 / 직전 8주), 세로축은 최근 4주 AI 답변의 실효 브랜드 수입니다. 오른쪽 위일수록 "수요는 늘고, AI 답변 구도는 여러 브랜드로 퍼져 있는" 카테고리입니다. 원 크기는 최근 4주 AI 답변의 브랜드 언급 수, 회색은 판정 보류입니다. 원을 누르면 상세로 이동합니다.</p>
+  {pts.length === 0 ? <p class="card">표시할 카테고리가 없습니다.</p> : (
+    <figure class="card map">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="카테고리 4분면 맵: 수요 증가율 대 AI 실효 브랜드 수">
+        <rect x={sx(th.demandGrowthMin)} y={T} width={W - R - sx(th.demandGrowthMin)} height={sy(th.effBrandsOpenMin) - T} class="q-open" />
+        {xTicks.map((v) => <g><line x1={sx(v)} x2={sx(v)} y1={T} y2={H - B} class="grid" /><text x={sx(v)} y={H - B + 16} class="tick" text-anchor="middle">{signedPct(v)}</text></g>)}
+        {yTicks.map((v) => <g><line x1={L} x2={W - R} y1={sy(v)} y2={sy(v)} class="grid" /><text x={L - 8} y={sy(v) + 4} class="tick" text-anchor="end">{v}</text></g>)}
+        <line x1={sx(th.demandGrowthMin)} x2={sx(th.demandGrowthMin)} y1={T} y2={H - B} class="thr" />
+        <line x1={L} x2={W - R} y1={sy(th.effBrandsOpenMin)} y2={sy(th.effBrandsOpenMin)} class="thr" />
+        <text x={W - R - 6} y={T + 14} class="q" text-anchor="end">열린 창 쪽</text>
+        <text x={W - R - 6} y={H - B - 8} class="q" text-anchor="end">닫히는 창 쪽</text>
+        <text x={L + 6} y={T + 14} class="q">식는 시장 쪽</text>
+        <text x={L + 6} y={H - B - 8} class="q">굳은 시장 쪽</text>
+        <text x={(L + W - R) / 2} y={H - 8} class="axis" text-anchor="middle">네이버 쇼핑 수요 증가율 (상대 지수, 8주) →</text>
+        <text x={14} y={(T + H - B) / 2} class="axis" text-anchor="middle" transform={`rotate(-90 14 ${(T + H - B) / 2})`}>AI 실효 브랜드 수 (4주) →</text>
+        {pts.map((p) => (
+          <a href={`/category/${p.r.key}/`} aria-label={`${p.r.name}: ${p.r.verdictLabel}`}>
+            <circle cx={sx(p.x)} cy={sy(p.y)} r={rad(p.size)} fill={colorVar(p.r.verdict)} class="pt" data-tip={`${p.r.name} · ${p.r.verdictLabel}\n수요 ${signedPct(p.x)} · 실효 브랜드 ${num(p.y)} [${num(p.r.level.weighted.ci?.[0])}~${num(p.r.level.weighted.ci?.[1])}]`} />
+            <text x={sx(p.x) + rad(p.size) + 3} y={sy(p.y) + 4} class="lbl">{p.r.name}</text>
+          </a>
+        ))}
+      </svg>
+      <figcaption class="small muted">점선 = 판정 기준 (수요 {signedPct(th.demandGrowthMin)}, 실효 브랜드 {th.effBrandsOpenMin}개). 판정은 점 위치가 아니라 신뢰구간으로 내리므로, 기준선 가까이 있는 카테고리는 보류될 수 있습니다.</figcaption>
+    </figure>
+  )}
+  <h2>표로 보기</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>카테고리</th><th>판정</th><th class="num">수요 증가율</th><th class="num">실효 브랜드 (4주)</th><th class="num">95% 구간</th><th class="num">브랜드 언급</th></tr></thead>
+    <tbody>{feed.reports.map((r) => (
+      <tr><td><a href={`/category/${r.key}/`}>{r.name}</a></td><td><VerdictBadge verdict={r.verdict} /></td><td class="num">{signedPct(r.demand.metrics.growth8w)}</td><td class="num">{num(r.level.weighted.eff)}</td><td class="num">{num(r.level.weighted.ci?.[0])}~{num(r.level.weighted.ci?.[1])}</td><td class="num">{r.level.weighted.nMentions}</td></tr>
+    ))}</tbody>
+  </table></div>
+  <p class="small muted">범례: {(["open", "closing", "cooling", "locked", "hold"] as Verdict[]).map((v) => <span class="leg"><span style={`color:${colorVar(v)}`}>{VERDICT_ICON[v]}</span> <VerdictBadge verdict={v} /></span>)}</p>
+</Base>
+<style>
+  .map { padding: 8px; margin: 12px 0; }
+  svg { width: 100%; height: auto; display: block; }
+  .grid { stroke: var(--grid); }
+  .tick { fill: var(--text-3); font-size: 11px; }
+  .axis { fill: var(--text-2); font-size: 12px; }
+  .thr { stroke: var(--text-2); stroke-dasharray: 4 4; stroke-width: 1.2; }
+  .q { fill: var(--text-3); font-size: 12px; font-weight: 600; }
+  .q-open { fill: var(--v-open); opacity: .07; }
+  .pt { stroke: var(--surface); stroke-width: 2; opacity: .9; cursor: pointer; }
+  a:hover .pt, a:focus-visible .pt { opacity: 1; stroke: var(--text); }
+  .lbl { fill: var(--text); font-size: 11px; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; }
+  .leg { margin-right: 8px; white-space: nowrap; }
+</style>

@@ -65,7 +65,7 @@ export interface CategoryReport {
   demand: {
     endpoint: string | null;
     requestGroupId: string | null;
-    groups: { code: string; label: string; points: DemandPoint[] }[];
+    groups: { code: string; label: string; points: DemandPoint[]; excluded: boolean }[];
     series: DemandPoint[];
     metrics: DemandMetrics;
     lastWeek: string | null;
@@ -96,7 +96,7 @@ function levelOf(byWeek: Map<string, Answer[]>, weeks: string[], weighted: boole
 
 /** 네이버 원본 → 묶음별 주간 값과 합계. asOfMonday 이후 주는 자른다. */
 export function parseNaver(naver: CategoryInputs["naver"], asOfMonday?: string) {
-  if (!naver) return { groups: [], series: [] as DemandPoint[], lastWeek: null as string | null };
+  if (!naver) return { groups: [] as { code: string; label: string; points: DemandPoint[]; excluded: boolean }[], series: [] as DemandPoint[], lastWeek: null as string | null };
   const start: string = naver.params.startDate;
   const endMonday = addDays(naver.params.endDate, -6);
   const last = asOfMonday && asOfMonday < endMonday ? asOfMonday : endMonday;
@@ -107,9 +107,13 @@ export function parseNaver(naver: CategoryInputs["naver"], asOfMonday?: string) 
     const data = (r.data as { period: string; ratio: number }[]).filter((d) => d.period <= last);
     return { code, label: r.title as string, raw: data };
   });
-  const series = combineGroups(groups.map((g) => g.raw), periods);
+  // 최근 52주 중 값이 있는 주가 90% 미만인 묶음은 클릭이 너무 적거나 코드가 잘못된 것으로 보고 합계에서 뺀다
+  const recent = new Set(periods.slice(-52));
+  const covered = (g: { raw: { period: string; ratio: number }[] }) => g.raw.filter((d) => recent.has(d.period) && d.ratio > 0).length / Math.max(1, recent.size);
+  const kept = groups.filter((g) => covered(g) >= 0.9);
+  const series = combineGroups(kept.map((g) => g.raw), periods);
   return {
-    groups: groups.map((g) => ({ code: g.code, label: g.label, points: combineGroups([g.raw], periods) })),
+    groups: groups.map((g) => ({ code: g.code, label: g.label, points: combineGroups([g.raw], periods), excluded: !kept.includes(g) })),
     series,
     lastWeek: periods.at(-1) ?? null,
   };
