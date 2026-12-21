@@ -13,6 +13,7 @@ import { FIRST_WEEKLY_WEEK, weeksBetween } from "@/lib/weeks";
 import { loadThresholds } from "@/lib/thresholds";
 import { loadResolver } from "@/metrics/brands";
 import { slotOf, toAnswers, type Answer, type QuestionResultBody, type Slot } from "@/metrics/answers";
+import { cmpStr } from "@/metrics/stats";
 import { buildReport, type CategoryReport } from "@/metrics/report";
 import type { Verdict } from "@/metrics/verdict";
 import { allCached, type RawRecord } from "./rawCache";
@@ -113,7 +114,7 @@ export async function computeAll(log: (m: string) => void = console.log): Promis
 
   const verdictHistory: Feed["verdictHistory"] = {};
   for (const r of reports) verdictHistory[r.key] = r.history.map((h) => ({ asOfWeek: h.asOfWeek, verdict: h.verdict }));
-  const entityBrands = [...entitySeen.values()].sort((a, b) => a.brand.localeCompare(b.brand) || b.answers - a.answers || a.entityName.localeCompare(b.entityName));
+  const entityBrands = [...entitySeen.values()].sort((a, b) => cmpStr(a.brand, b.brand) || b.answers - a.answers || cmpStr(a.entityName, b.entityName));
   const feed: Feed = { asOfWeek: targetWeek, generatedAt: new Date().toISOString(), reports, verdictHistory, entityBrands };
 
   mkdirSync(path.dirname(DERIVED_FILE), { recursive: true });

@@ -54,3 +54,6 @@ export function resampleStrata<T>(strata: T[][], rand: () => number): T[][] {
 }
 
 export const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
+
+/** OS·ICU 와 무관한 문자열 비교 (코드 포인트 순). 정렬 결과가 PC마다 달라지지 않게 한다. */
+export const cmpStr = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);

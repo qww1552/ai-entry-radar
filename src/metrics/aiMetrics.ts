@@ -4,7 +4,7 @@
 import type { Answer, Slot } from "./answers";
 import { SLOTS } from "./answers";
 import { concentrationRatio, effectiveBrands, hhi } from "./concentration";
-import { hashSeed, olsSlope, percentileCi, resampleStrata, rng } from "./stats";
+import { cmpStr, hashSeed, olsSlope, percentileCi, resampleStrata, rng } from "./stats";
 
 export interface BootstrapOpts { iterations: number; seed: number; ciLevel: number }
 
@@ -21,7 +21,7 @@ export function brandCounts(answers: readonly Answer[], weighted: boolean): Map<
 export function ranked(counts: Map<string, number>): { brand: string; count: number; share: number }[] {
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1] - a[1] || cmpStr(a[0], b[0]))
     .map(([brand, count]) => ({ brand, count, share: total ? count / total : 0 }));
 }
 
