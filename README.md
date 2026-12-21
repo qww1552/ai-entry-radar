@@ -23,7 +23,7 @@
 | 영역 | 사용 |
 |---|---|
 | 화면 | Astro (정적 출력), TypeScript, 차트는 빌드 시점 SVG (외부 차트 라이브러리 없음) |
-| 배치 | Node.js 22, TypeScript (tsx), 로컬 실행 |
+| 배치 | Node.js 22.23.4 이상 (Astro 7 요구), TypeScript (tsx), 로컬 실행 |
 | 저장 | Cloudflare D1 (계산 결과, 원본 목록), Cloudflare R2 (원본 응답), 스키마·마이그레이션은 Drizzle |
 | 호스팅 | Cloudflare Workers 정적 자산 |
 
