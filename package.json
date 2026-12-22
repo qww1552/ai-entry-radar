@@ -33,6 +33,7 @@
     "@types/node": "^22",
     "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
+    "subset-font": "^2.10.0",
     "tsx": "^4.23.16",
     "typescript": "^6.0.0",
     "vitest": "^5.1.2",
