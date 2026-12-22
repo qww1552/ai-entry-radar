@@ -115,5 +115,5 @@ npm run weekly            # migrate → collect·compute·publish → 빌드 →
 
 - Claude Code (Anthropic): 저장소 구조, 설정 파일, DB 스키마, 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 합니다.
 - `scripts/probe/`의 1일 차 API 확인 스크립트(Python 표준 라이브러리만 사용)도 Claude Code로 작성했습니다
-- 오픈소스 라이브러리: Astro, Drizzle ORM, Vitest, Wrangler, tsx, dotenv, resvg-js (각 라이선스 따름)
-- 글꼴: IBM Plex Sans KR (SIL Open Font License 1.1). 화면은 npm `@fontsource/ibm-plex-sans-kr` 패키지, 공유 그림은 같은 글꼴을 TTF 로 바꾼 `assets/fonts` 의 파일을 씁니다
+- 오픈소스 라이브러리: Astro, Drizzle ORM, Vitest, Wrangler, tsx, dotenv, resvg-js, subset-font (각 라이선스 따름)
+- 글꼴: IBM Plex Sans KR (SIL Open Font License 1.1). npm `@fontsource/ibm-plex-sans-kr` 의 글꼴을 TTF 로 바꿔 `assets/fonts` 에 두고, 빌드할 때 화면에 나온 글자만 담은 파일로 줄여 씁니다 (`src/lib/webfont.ts`)
