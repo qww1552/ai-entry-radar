@@ -12,9 +12,12 @@
   npm run weekly
   ├─ collect: GenRank API, NAVER API HUB → 원본 캐시(RAW_DIR, 받은 그대로 JSON)
   ├─ compute: 원본 → 지표 → 판정 → data/derived/feed.json (결정적, 부트스트랩 시드 고정)
-  ├─ publish: 새 원본 → Cloudflare R2 (gzip 묶음) + D1 raw_index, 계산 결과 → D1 파생 테이블
+  ├─ publish: 새 원본 → Cloudflare R2 (gzip 묶음) + D1 raw_index, 계산 결과 → D1 파생 테이블 + KV (자동 배포용)
   ├─ build:   Astro 정적 사이트 (계산 결과만 읽음)
   └─ deploy:  Cloudflare Workers 정적 자산 (wrangler)
+
+main 에 머지할 때마다 (Cloudflare Workers Builds)
+  npm run build (KV 에서 최신 계산 결과를 받아 빌드) → npx wrangler deploy
 ```
 
 방문자 요청 경로에는 서버, DB, 외부 API 호출이 없습니다. API 키는 로컬 `.env`에만 있고 배포된 사이트에는 포함되지 않습니다.
@@ -24,7 +27,7 @@
 |---|---|
 | 화면 | Astro (정적 출력), TypeScript, 차트는 빌드 시점 SVG (외부 차트 라이브러리 없음) |
 | 배치 | Node.js 22.23.4 이상 (Astro 7 요구), TypeScript (tsx), 로컬 실행 |
-| 저장 | Cloudflare D1 (계산 결과, 원본 목록), Cloudflare R2 (원본 응답), 스키마·마이그레이션은 Drizzle |
+| 저장 | Cloudflare D1 (계산 결과, 원본 목록), Cloudflare R2 (원본 응답), Cloudflare KV (자동 배포용 계산 결과), 스키마·마이그레이션은 Drizzle |
 | 호스팅 | Cloudflare Workers 정적 자산 |
 
 ### 쓰는 GenRank API
@@ -73,8 +76,11 @@ npm run batch -- restore  # (다른 PC에서 이어 받을 때) R2 의 원본을
 주간 갱신과 배포 (처음 한 번 `npx wrangler login`):
 
 ```bash
-npm run weekly            # migrate → collect·compute·publish → 빌드 → Cloudflare 배포
+npm run weekly            # 최신 main 받기 → migrate → collect·compute·publish → 빌드 → Cloudflare 배포
 ```
+
+코드만 바꿨을 때는 main 에 머지하면 Cloudflare 가 자동으로 빌드하고 배포합니다. 지표 계산(`src/metrics`, `src/batch/compute.ts`, `config`, `data`)을
+바꿨다면 머지 뒤 `npm run weekly` 를 한 번 돌려야 새 계산이 사이트에 반영됩니다. KV 에 계산 결과가 없으면 자동 빌드는 실패하고 지금 사이트가 그대로 남습니다.
 
 ## 환경 변수
 

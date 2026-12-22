@@ -4,6 +4,7 @@
  *   npm run batch -- collect   GenRank·네이버 수집 → 원본 캐시 (RAW_DIR)
  *   npm run batch -- compute   원본 캐시 → 지표 → 판정 → data/derived/feed.json
  *   npm run batch -- publish   compute 후, 새 원본 → R2 + D1 raw_index, 계산 결과 → D1 파생 테이블
+ *   npm run batch -- push-feed 지금 있는 data/derived/feed.json 을 자동 배포용으로 KV 에 올리기 (publish 에 포함됨)
  *   npm run batch -- restore   (새 PC에서) R2 의 원본을 RAW_DIR 로 내려받기
  *   npm run batch -- all       collect → compute → publish   (npm run batch:weekly)
  *
@@ -30,11 +31,15 @@ async function collect() {
 
 async function main() {
   const cmd = process.argv[2] ?? "all";
-  const known = ["collect", "compute", "publish", "restore", "all"];
+  const known = ["collect", "compute", "publish", "push-feed", "restore", "all"];
   if (!known.includes(cmd)) throw new Error(`알 수 없는 명령: ${cmd} (${known.join(", ")})`);
   if (cmd === "restore") {
     const { restoreRaw } = await import("./publish");
     return restoreRaw();
+  }
+  if (cmd === "push-feed") {
+    const { pushFeed } = await import("./feedStore");
+    return pushFeed();
   }
   if (cmd === "collect" || cmd === "all") await collect();
   if (cmd === "collect") return;
@@ -44,6 +49,8 @@ async function main() {
     const { publishRaw, publishDerived } = await import("./publish");
     await publishRaw();
     publishDerived(feed);
+    const { pushFeed } = await import("./feedStore");
+    pushFeed();
   }
 }
 

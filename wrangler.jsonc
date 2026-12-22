@@ -15,6 +15,10 @@
       "migrations_dir": "drizzle"
     }
   ],
+  // 계산 결과(feed.json) 보관함. 자동 빌드가 여기서 최신 데이터를 받는다
+  "kv_namespaces": [
+    { "binding": "FEED", "id": "2e354307b3e84f929363b840712151db" }
+  ],
   "r2_buckets": [
     { "binding": "RAW", "bucket_name": "ai-entry-radar-raw" }
   ]

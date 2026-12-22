@@ -69,7 +69,13 @@ export async function publishRaw(log: (m: string) => void = console.log) {
   }
   if (!rows.length) { log("원본: 새로 올릴 파일 없음"); return; }
   const gz = gzipSync(lines.join("\n"));
-  withTempFile("bundle.jsonl.gz", gz, (f) => r2Put(bundleKey, f));
+  try {
+    withTempFile("bundle.jsonl.gz", gz, (f) => r2Put(bundleKey, f));
+  } catch (err) {
+    // 원본 보관이 안 돼도 화면 갱신은 계속한다. raw_index 에 적지 않으므로 다음 실행 때 다시 올린다
+    log(`주의: 원본을 R2 에 올리지 못했습니다 (R2 가 켜져 있는지 확인). 원본은 PC의 ${rawDir()} 에만 있습니다.\n${err instanceof Error ? err.message : err}`);
+    return;
+  }
   withTempFile("raw_index.sql", insertSql(t.rawIndex, rows).join("\n"), (f) => d1ExecFile(f));
   log(`원본: ${rows.length}건을 R2 ${bundleKey} (${(gz.length / 1e6).toFixed(1)}MB) 로 올리고 raw_index 에 기록`);
 }
