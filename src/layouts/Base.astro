@@ -1,20 +1,20 @@
 ---
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-import Logo from "@/components/Logo.astro";
+import "@fontsource/ibm-plex-sans-kr/400.css";
+import "@fontsource/ibm-plex-sans-kr/600.css";
+import Sidebar from "@/components/Sidebar.astro";
+import { loadFeed } from "@/data/load";
 import SourceFooter from "@/components/SourceFooter.astro";
 import { SITE_NAME } from "@/lib/view";
-interface Props { title: string; asOfWeek: string | null; description?: string; image?: string }
-const { title, asOfWeek, description, image = "home" } = Astro.props;
+/** current: 목록에서 지금 보고 있는 카테고리 */
+interface Props { title: string; description?: string; image?: string; current?: string }
+const { title, description, image = "home", current } = Astro.props;
+const { reports, asOfWeek } = await loadFeed();
 const path = Astro.url.pathname;
 const fullTitle = `${title} · ${SITE_NAME}`;
 const desc = description ?? "쇼핑 수요는 느는데 AI 답변에 아직 뚜렷한 강자가 없는 상품 카테고리를 매주 찾아드려요. GenRank와 네이버 쇼핑 데이터로 판정합니다.";
 const pageUrl = new URL(path, Astro.site).href;
 const imageUrl = new URL(`/og/${image}.png`, Astro.site).href;
-const nav = [
-  { href: "/", label: "이번 주 판정" },
-  { href: "/methodology/", label: "계산 방법" },
-];
-const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfWeek.slice(8, 10))}일 주 기준`;
+const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfWeek.slice(8, 10))}일 주`;
 ---
 <!doctype html>
 <html lang="ko">
@@ -35,25 +35,18 @@ const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfW
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={fullTitle} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#0B2B25" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 26'><rect width='26' height='26' rx='6' fill='%230B2B25'/><rect x='4' y='4' width='18' height='18' rx='3' fill='none' stroke='%235FF0B4' stroke-width='2.5'/><path d='M13 4V22M4 13H22' stroke='%235FF0B4' stroke-width='2'/><rect x='14' y='5' width='7' height='7' fill='%235FF0B4'/></svg>" />
+    <meta name="theme-color" content="#F4F4F2" />
+    <link rel="icon" href="data:," />
   </head>
   <body>
     <a class="skip" href="#main">본문으로 건너뛰기</a>
-    <header class="site-header">
-      <div class="wrap">
-        <div class="topbar">
-          <a class="brand" href="/"><Logo />{SITE_NAME}</a>
-          <nav aria-label="주요 메뉴">
-            {nav.map((n) => <a href={n.href} aria-current={path === n.href ? "page" : undefined}>{n.label}</a>)}
-          </nav>
-          {weekLabel && <span class="week">{weekLabel}, 매주 갱신</span>}
-        </div>
-        <slot name="hero" />
+    <div class="app">
+      <Sidebar reports={reports} week={weekLabel} current={current} path={path}><slot name="say" /></Sidebar>
+      <div class="page">
+        <main id="main"><slot /></main>
+        <SourceFooter asOfWeek={asOfWeek} />
       </div>
-    </header>
-    <main id="main" class="wrap"><slot /></main>
-    <SourceFooter asOfWeek={asOfWeek} />
+    </div>
     <div id="tip" role="tooltip" hidden></div>
     <script>
       // 차트 마우스오버/터치 툴팁: data-tip 속성이 있는 요소
@@ -80,61 +73,52 @@ const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfW
   </body>
 </html>
 <style is:global>
-  :root {
-    color-scheme: light;
-    --deep: #0B2B25; --mint: #5FF0B4; --primary: #00704F;
-    --ink: #14201D; --sub: #55625E; --line: #E2E8E5; --edge: #C9D3CF; --soft: #F3F6F4; --pick: #EAF6F0; --on-deep: #D5E4DE; --on-deep-2: #A9C3BA;
-    --open-bg: #CFF5E3; --open-fg: #00623F; --closing-bg: #FFE7CC; --closing-fg: #8A4300; --cooling-bg: #E1ECF4; --cooling-fg: #335A78;
-    --locked-bg: #FBE3DB; --locked-fg: #9A3A22; --hold-bg: #ECEEED; --hold-fg: #55605C;
-  }
+  :root { color-scheme: light; --ink: #1C1C1C; --sub: #62625D; --line: #DDDDD9; --edge: #B4B4AE; --side: #F4F4F2; --accent: #B3400A; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: #fff; color: var(--ink); font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding-left: clamp(20px, 3vw, 40px); padding-right: clamp(20px, 3vw, 40px); }
-  a { color: var(--primary); }
-  a:hover { color: #00452F; }
-  button { font-family: inherit; }
-  :focus-visible { outline: 3px solid #1D9E74; outline-offset: 2px; }
-  h1 { margin: 0; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
-  h2 { margin: 56px 0 0; font-size: 26px; line-height: 1.3; letter-spacing: -0.01em; }
-  h3 { margin: 24px 0 4px; font-size: 17px; }
+  body { margin: 0; background: #fff; color: var(--ink); font-family: "IBM Plex Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
+  .app { display: grid; grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
+  .page { min-width: 0; max-width: 1160px; padding: 22px 40px 40px; }
+  a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: #9A9A94; }
+  a:hover { text-decoration-color: currentColor; }
+  button { font-family: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1, h2, h3, strong, b, tbody th { font-weight: 600; }
+  h1 { margin: 0; font-size: 26px; line-height: 1.3; }
+  h2 { margin: 36px 0 0; font-size: 17px; line-height: 1.4; scroll-margin-top: 12px; }
+  h3 { margin: 24px 0 4px; font-size: 15px; }
   p { margin: 8px 0; }
   [hidden] { display: none !important; }
-  .sub { margin: 6px 0 20px; color: var(--sub); }
+  .sub { margin: 2px 0 10px; color: var(--sub); font-size: 14px; }
   .muted { color: var(--sub); }
   .small { font-size: 14px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .skip { position: absolute; left: -999px; }
   .skip:focus { left: 8px; top: 8px; background: #fff; padding: 8px 12px; z-index: 10; }
-  .site-header { background: var(--deep); color: #fff; }
-  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 32px; min-height: 76px; }
-  .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; font-weight: 700; font-size: 19px; text-decoration: none; margin-right: 12px; }
-  .brand:hover { color: #fff; }
-  .topbar nav { display: flex; gap: 28px; }
-  .topbar nav a { color: var(--on-deep); text-decoration: none; font-weight: 600; padding: 12px 0; }
-  .topbar nav a:hover, .topbar nav a[aria-current="page"] { color: #fff; }
-  .topbar nav a[aria-current="page"] { box-shadow: inset 0 -2px 0 var(--mint); }
-  .week { margin-left: auto; color: var(--on-deep-2); font-size: 15px; }
-  .notice { background: #FFF4E5; color: #6B3500; padding: 14px 18px; border-radius: 10px; margin: 24px 0 0; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; cursor: pointer; }
-  .btn:hover { background: #005A40; color: #fff; }
-  .btn.line { background: #fff; color: var(--ink); border: 1px solid var(--edge); }
-  .btn.line:hover { background: var(--soft); color: var(--ink); }
-  table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 15px; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  thead th { color: var(--sub); font-weight: 600; font-size: 14px; }
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; }
+  .notice { margin: 16px 0 0; padding: 10px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--ink); border-radius: 0; background: var(--ink); color: #fff; font-size: 15px; cursor: pointer; }
+  .btn:hover { background: #3A3A3A; }
+  .btn.line { background: #fff; color: var(--ink); }
+  .btn.line:hover { background: var(--side); }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr > :last-child { padding-right: 0; }
+  thead th { padding-top: 7px; padding-bottom: 7px; color: var(--sub); font-weight: 400; font-size: 13px; }
   td.num, th.num { text-align: right; white-space: nowrap; }
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-  details > summary { cursor: pointer; font-weight: 700; padding: 14px 0; min-height: 48px; }
-  code { font-size: .88em; background: var(--soft); padding: 1px 5px; border-radius: 4px; }
-  #tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: #fff; font-size: 14px; padding: 8px 11px; border-radius: 8px; max-width: 300px; white-space: pre-line; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+  details > summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+  code { font-size: .9em; background: var(--side); padding: 1px 4px; }
+  #tip { position: fixed; z-index: 20; pointer-events: none; background: var(--ink); color: #fff; font-size: 13px; padding: 7px 10px; max-width: 300px; white-space: pre-line; line-height: 1.45; }
   svg text { font-family: inherit; }
+  @media (max-width: 1100px) { .app { grid-template-columns: 300px minmax(0, 1fr); } .page { padding-left: 28px; padding-right: 28px; } }
+  @media (max-width: 860px) {
+    .app { display: block; }
+    .page { padding: 20px 20px 32px; }
+    .btn { min-height: 46px; }
+  }
+  @media (max-width: 1000px) { .duo { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) {
-    .topbar { min-height: 60px; gap: 0 16px; justify-content: space-between; }
-    .topbar nav { gap: 16px; }
-    .topbar nav a { font-size: 15px; }
-    .brand { font-size: 17px; margin-right: 0; }
-    .week { display: none; }
-    h2 { font-size: 22px; margin-top: 44px; }
     table.stack thead { display: none; }
     table.stack tr { display: block; padding: 10px 0; border-bottom: 1px solid var(--line); }
     table.stack td { display: block; border: 0; padding: 1px 0; text-align: left; white-space: normal; }

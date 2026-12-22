@@ -1,0 +1,157 @@
+---
+/** 왼쪽 목록: 찾기, 정렬, 판정별 카테고리. 모든 화면에서 같은 자리에 있다 (좁은 화면에서는 첫 화면에만) */
+import type { CategoryReport } from "@/metrics/report";
+import { VERDICT_LABEL } from "@/metrics/verdict";
+import { signedPct } from "@/lib/format";
+import { byDistance, shortName, SITE_NAME } from "@/lib/view";
+interface Props { reports: CategoryReport[]; week: string | null; current?: string; path: string }
+const { reports, week, current, path } = Astro.props;
+const list = byDistance(reports);
+const groups = (["open", "closing", "cooling", "hold", "locked"] as const).map((v) => ({ v, rows: list.filter((r) => r.verdict === v) })).filter((g) => g.v === "open" || g.rows.length);
+const home = path === "/";
+---
+<aside class:list={{ home }}>
+  <header>
+    <a class="brand" href="/">{SITE_NAME}</a>
+    <nav aria-label="주요 메뉴">
+      <a class="to-list" href="/">목록</a>
+      <a href="/methodology/" aria-current={path === "/methodology/" ? "page" : undefined}>계산 방법</a>
+    </nav>
+  </header>
+  <div class="body">
+    <input type="search" placeholder="품목이나 브랜드 찾기" aria-label="카테고리, 품목, 브랜드 찾기" autocomplete="off" data-search />
+    <slot />
+    {list.length > 0 && (
+      <div class="list" data-list>
+        <div class="row hd" role="group" aria-label="목록 순서">
+          <button type="button" data-sort="near" aria-pressed="true">가까운 순</button>
+          <button type="button" data-sort="g" aria-pressed="false">쇼핑 수요</button>
+          <button type="button" data-sort="e" aria-pressed="false">브랜드</button>
+        </div>
+        {groups.map(({ v, rows }) => (
+          <section data-group>
+            <h2>{VERDICT_LABEL[v]} <span data-count>{rows.length}</span></h2>
+            <ul>{rows.map((r) => {
+              const dm = r.demand.metrics, eff = r.level.weighted.eff;
+              const terms = [...r.subItems.map((s) => ["품목", s.label]), ...r.topBrands.slice(0, 12).map((b) => ["브랜드", b.brand])];
+              return (
+                <li data-name={`${r.name} ${shortName(r)}`.toLowerCase()} data-terms={JSON.stringify(terms)} data-g={dm.sufficient ? dm.growth8w : -9} data-e={eff ?? -1}>
+                  <a class="row" href={`/category/${r.key}/`} aria-current={r.key === current ? "page" : undefined} title={r.name}>
+                    <span class="n">{shortName(r)}<small data-hit hidden></small></span>
+                    <span><span class="sr">쇼핑 수요 </span>{dm.sufficient ? signedPct(dm.growth8w, 1) : "–"}</span>
+                    <span><span class="sr">AI가 언급한 브랜드 </span>{eff === null ? "–" : Math.round(eff)}<span class="sr">개</span></span>
+                  </a>
+                </li>
+              );
+            })}</ul>
+          </section>
+        ))}
+        <ul data-flat hidden></ul>
+        <p class="none" data-none hidden>맞는 카테고리가 없어요. 다른 이름으로 찾아보세요.</p>
+        <p class="sr" role="status" data-status></p>
+        <p class="key">{week && `${week}. `}쇼핑 수요는 네이버 쇼핑 클릭의 최근 8주 증감, 브랜드는 AI가 고루 언급한 브랜드 수예요.</p>
+      </div>
+    )}
+  </div>
+</aside>
+<script>
+  const root = document.querySelector<HTMLElement>("[data-list]");
+  const search = document.querySelector<HTMLInputElement>("[data-search]")!;
+  if (root) {
+    const KEY = "sort";
+    const q$ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const groups = [...root.querySelectorAll<HTMLElement>("[data-group]")].map((el) => ({ el, ul: el.querySelector("ul")!, rows: [...el.querySelectorAll<HTMLElement>("li")] }));
+    const rows = groups.flatMap((g) => g.rows);
+    const flat = q$("[data-flat]"), none = q$("[data-none]"), status = q$("[data-status]");
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>("[data-sort]")];
+    let sort = "near";
+    try { sort = sessionStorage.getItem(KEY) ?? "near"; } catch { /* 저장이 막혀 있으면 기본 순서 */ }
+
+    const find = () => {
+      const q = search.value.trim().toLowerCase();
+      let n = 0;
+      for (const li of rows) {
+        const hit = li.querySelector<HTMLElement>("[data-hit]")!;
+        const named = li.dataset.name!.includes(q);
+        const term = q && !named ? (JSON.parse(li.dataset.terms!) as [string, string][]).find(([, t]) => t.toLowerCase().includes(q)) : undefined;
+        li.hidden = !named && !term;
+        hit.hidden = !term;
+        hit.textContent = term ? `${term[0]} ${term[1]}` : "";
+        if (!li.hidden) n++;
+      }
+      for (const g of groups) {
+        const shown = g.rows.filter((r) => !r.hidden).length;
+        g.el.querySelector("[data-count]")!.textContent = String(shown);
+        g.el.hidden = sort !== "near" || (q !== "" && shown === 0);
+      }
+      none.hidden = n > 0;
+      status.textContent = q ? `${n}곳을 찾았어요` : "";
+    };
+    const order = () => {
+      if (sort === "near") groups.forEach((g) => g.ul.append(...g.rows));
+      else flat.append(...[...rows].sort((a, b) => Number(b.dataset[sort]) - Number(a.dataset[sort])));
+      flat.hidden = sort === "near";
+      buttons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.sort === sort)));
+      find();
+    };
+    buttons.forEach((b) => b.addEventListener("click", () => {
+      sort = b.dataset.sort!;
+      try { sessionStorage.setItem(KEY, sort); } catch { /* 이 화면에서만 바뀐다 */ }
+      order();
+    }));
+    search.addEventListener("input", find);
+    search.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing && search.value.trim()) root.querySelector<HTMLAnchorElement>("li:not([hidden]) a")?.click();
+    });
+    order();
+    // 긴 목록에서도 지금 보는 카테고리가 보이게 한다
+    const box = document.querySelector<HTMLElement>("aside")!, on = root.querySelector<HTMLElement>('[aria-current="page"]');
+    if (on && box.scrollHeight > box.clientHeight) {
+      const gap = on.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 80;
+      if (gap > 0) box.scrollTop = gap;
+    }
+  }
+</script>
+<style>
+  aside { background: var(--side); border-right: 1px solid var(--line); position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; scrollbar-width: thin; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px 4px; }
+  .brand { padding: 8px 0; color: var(--ink); font-size: 18px; font-weight: 600; text-decoration: none; }
+  nav { display: flex; gap: 18px; font-size: 14px; }
+  nav a { padding: 10px 0; color: var(--ink); text-decoration: none; }
+  nav a:hover, nav a[aria-current] { text-decoration: underline; text-underline-offset: 4px; }
+  .to-list { display: none; }
+  input { display: block; width: calc(100% - 28px); height: 44px; margin: 4px 14px 10px; padding: 0 12px; border: 1px solid #8C8C86; border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-size: 16px; appearance: none; }
+  input::-webkit-search-cancel-button { filter: grayscale(1); }
+  input::placeholder { color: var(--sub); opacity: 1; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 68px 46px; gap: 8px; align-items: baseline; padding: 6px 18px; }
+  .row > :not(:first-child) { text-align: right; }
+  .hd { padding-top: 0; padding-bottom: 0; border-bottom: 1px solid var(--line); }
+  .hd button { padding: 8px 0; border: 0; background: none; color: var(--sub); font-size: 13px; text-align: left; white-space: nowrap; cursor: pointer; }
+  .hd button:hover { color: var(--ink); }
+  .hd button[aria-pressed="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+  h2 { margin: 0; padding: 12px 18px 3px; font-size: 13px; font-weight: 400; color: var(--sub); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  a.row { color: var(--ink); text-decoration: none; }
+  a.row:hover { background: #E7E7E3; }
+  a.row[aria-current] { background: var(--ink); color: #fff; }
+  a.row[aria-current] .n { font-weight: 600; }
+  a.row:focus-visible, .hd button:focus-visible { outline-offset: -2px; }
+  small { display: block; font-size: 13px; color: var(--sub); }
+  [aria-current] small { color: #D0D0CB; }
+  .none, .key { margin: 0; padding: 16px 18px; font-size: 14px; color: var(--sub); }
+  .key { margin-top: 14px; padding: 12px 18px 24px; border-top: 1px solid var(--line); font-size: 13px; }
+  @media (max-width: 860px) {
+    aside { position: static; height: auto; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); }
+    header { padding: 4px 20px; }
+    nav a { padding: 12px 0; }
+    aside:not(.home) .body { display: none; }
+    aside:not(.home) .to-list { display: block; }
+    input { width: calc(100% - 40px); margin: 4px 20px 12px; height: 46px; }
+    .row { padding: 10px 20px; }
+    .hd { padding-top: 0; padding-bottom: 0; }
+    .hd button { padding: 12px 0; }
+    .n { font-size: 16px; }
+    h2 { padding: 14px 20px 4px; }
+    .none, .key { padding-left: 20px; padding-right: 20px; }
+  }
+</style>

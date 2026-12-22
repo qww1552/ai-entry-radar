@@ -15,10 +15,11 @@ interface Props {
   xLabelEvery?: number;
   /** 점을 찍을지 (촘촘한 시계열은 선만) */
   dots?: boolean;
-  highlight?: { from: string; to: string; label: string }[];
+  /** 이 구간(점 번호)의 평균을 굵은 선으로 긋는다. 마지막 것을 강조색으로 */
+  means?: { from: number; to: number; label: string }[];
   ariaLabel: string;
 }
-const { points, yLabel, threshold, height = 250, yMin, xLabelEvery = 1, highlight = [], dots = true, ariaLabel } = Astro.props;
+const { points, yLabel, threshold, height = 230, yMin, xLabelEvery = 1, means = [], dots = true, ariaLabel } = Astro.props;
 const vals = points.flatMap((p) => [p.y, p.lo, p.hi]).filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v));
 if (threshold) vals.push(threshold.y);
 let lo = yMin ?? Math.min(0, ...vals), hi = Math.max(...vals, 1);
@@ -28,8 +29,7 @@ hi = Math.ceil(hi / step) * step; lo = Math.floor(lo / step) * step;
 const ticks: number[] = []; for (let v = lo; v <= hi + 1e-9; v += step) ticks.push(+v.toFixed(6));
 const fmt = (v: number) => (Math.abs(step) < 1 ? v.toFixed(step < 0.1 ? 2 : 1) : String(Math.round(v)));
 const n = points.length;
-const idx = new Map(points.map((p, i) => [p.x, i]));
-const views = [{ W: 560, H: height, every: xLabelEvery, cls: "wide" }, { W: 350, H: Math.round(height * 0.88), every: xLabelEvery * 2, cls: "tight" }].map(({ W, H, every, cls }) => {
+const views = [{ W: 440, H: height, every: xLabelEvery, cls: "wide" }, { W: 350, H: Math.round(height * 0.88), every: xLabelEvery * 2, cls: "tight" }].map(({ W, H, every, cls }) => {
   const L = 34, R = 18, T = 14, B = 30, gap = (W - L - R) / Math.max(1, n - 1);
   const xs = (i: number) => (n <= 1 ? (L + W - R) / 2 : L + i * gap);
   const ys = (v: number) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
@@ -38,27 +38,29 @@ const views = [{ W: 560, H: height, every: xLabelEvery, cls: "wide" }, { W: 350,
   if (cur) segs.push(cur);
   const b = points.map((p, i) => ({ i, lo: p.lo, hi: p.hi })).filter((q) => q.lo != null && q.hi != null) as { i: number; lo: number; hi: number }[];
   const band = b.length > 1 ? `M${b.map((q) => `${xs(q.i).toFixed(1)},${ys(q.hi).toFixed(1)}`).join("L")}L${[...b].reverse().map((q) => `${xs(q.i).toFixed(1)},${ys(q.lo).toFixed(1)}`).join("L")}Z` : null;
-  const zones = highlight.flatMap((h, k) => {
-    const from = idx.get(h.from), to = idx.get(h.to);
-    if (from === undefined || to === undefined) return [];
-    const x0 = Math.max(L, xs(from) - gap / 2), x1 = Math.min(W - R, xs(to) + gap / 2);
-    return [{ x0, x1, label: cls === "tight" ? h.label.split(" ")[0] : h.label, last: k === highlight.length - 1 }];
+  const bars = means.map((m, k) => {
+    const ys8 = points.slice(m.from, m.to + 1).map((p) => p.y ?? 0), top = Math.max(...ys8);
+    return { x0: xs(m.from), x1: xs(m.to), y: ys(ys8.reduce((s, v) => s + v, 0) / ys8.length), ty: Math.max(T + 12, ys(top) - 12), label: m.label, last: k === means.length - 1 };
   });
+  // 이름 둘이 옆으로 붙으면 높이를 어긋나게 둔다
+  if (bars.length === 2 && bars[1].x1 - bars[0].x0 < 130 && Math.abs(bars[0].ty - bars[1].ty) < 16) {
+    const up = Math.min(bars[0].ty, bars[1].ty);
+    if (up - 16 >= T + 8) { bars[0].ty = up; bars[1].ty = up - 16; } else { bars[0].ty = bars[0].y + 26; }
+  }
   // 마지막 날짜는 늘 적고, 그와 겹치는 앞 날짜는 뺀다
   const labels = points.flatMap((p, i) => (i === n - 1 || (i % every === 0 && (n - 1 - i) * gap > 40) ? [{ x: Math.min(xs(i), W - R - 2), t: p.x }] : []));
-  return { W, H, L, R, T, B, cls, xs, ys, segs, band, zones, labels, hit: Math.max(16, gap) };
+  return { W, H, L, R, T, B, cls, xs, ys, segs, band, bars, labels, hit: Math.max(16, gap) };
 });
 ---
 <figure class="chart">
   {views.map((v) => (
     <svg class={v.cls} viewBox={`0 0 ${v.W} ${v.H}`} role="group" aria-label={ariaLabel}>
-      {v.zones.map((z) => <rect x={z.x0} y={v.T} width={z.x1 - z.x0} height={v.H - v.T - v.B} class:list={["zone", { last: z.last }]} />)}
       {ticks.map((t) => <g><line x1={v.L} x2={v.W - v.R} y1={v.ys(t)} y2={v.ys(t)} class="grid" /><text x={v.L - 7} y={v.ys(t) + 4} class="tick" text-anchor="end">{fmt(t)}</text></g>)}
       {v.labels.map((l) => <text x={l.x} y={v.H - 9} class="tick" text-anchor="middle">{l.t}</text>)}
       {v.band && <path d={v.band} class="band" />}
       {threshold && <line x1={v.L} x2={v.W - v.R} y1={v.ys(threshold.y)} y2={v.ys(threshold.y)} class="thr" />}
       {v.segs.map((d) => <path d={d} class="line" />)}
-      {v.zones.map((z) => <text x={(z.x0 + z.x1) / 2} y={v.H - v.B - 10} class="strong" text-anchor="middle">{z.label}</text>)}
+      {v.bars.map((m) => <g class:list={{ last: m.last }}><line x1={m.x0} x2={m.x1} y1={m.y} y2={m.y} class="mean" /><text x={m.last ? m.x1 : (m.x0 + m.x1) / 2} y={m.ty} class="strong" text-anchor={m.last ? "end" : "middle"}>{m.label}</text></g>)}
       {threshold && <text x={v.W - v.R} y={v.ys(threshold.y) + 17} class="strong" text-anchor="end">{threshold.label}</text>}
       {points.map((p, i) => p.y !== null && Number.isFinite(p.y) && (
         <g>
@@ -78,14 +80,15 @@ const views = [{ W: 560, H: height, every: xLabelEvery, cls: "wide" }, { W: 350,
   figcaption { margin-top: 10px; font-size: 14px; color: var(--sub); }
   .grid { stroke: var(--line); }
   .tick { fill: var(--sub); font-size: 13px; }
-  .strong { fill: var(--ink); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-opacity: .7; }
-  .line { fill: none; stroke: var(--primary); stroke-width: 2.5; stroke-linejoin: round; }
-  .band { fill: #D3F3E5; }
-  .dot { fill: var(--primary); }
-  .dot.muted { fill: #9AA8A2; }
-  .thr { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 4 3; }
-  .zone { fill: #EDF1EF; }
-  .zone.last { fill: #D3F3E5; }
+  .strong { fill: var(--ink); font-size: 13px; font-weight: 700; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-opacity: .85; }
+  .line { fill: none; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
+  .band { fill: #E9E9E5; }
+  .dot { fill: var(--ink); }
+  .dot.muted { fill: #A3A39E; }
+  .thr { stroke: var(--accent); stroke-width: 1.5; }
+  .mean { stroke: var(--ink); stroke-width: 4; }
+  .last .mean { stroke: var(--accent); }
+  .last .strong { fill: var(--accent); }
   .hit { fill: transparent; outline: none; }
-  .hit:hover, .hit:focus-visible { fill: rgba(0, 112, 79, .1); }
+  .hit:hover, .hit:focus-visible { fill: rgba(28, 28, 28, .07); }
 </style>

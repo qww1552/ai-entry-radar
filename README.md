@@ -27,6 +27,21 @@
 | 저장 | Cloudflare D1 (계산 결과, 원본 목록), Cloudflare R2 (원본 응답), 스키마·마이그레이션은 Drizzle |
 | 호스팅 | Cloudflare Workers 정적 자산 |
 
+### 쓰는 GenRank API
+
+모두 배치에서만 부릅니다 (`src/batch/collectGenrank.ts`).
+
+| 경로 | 쓰는 곳 |
+|---|---|
+| `GET /runs` | 이번 주 측정이 끝났는지 확인, 실패한 주는 판정 보류 |
+| `GET /methodology` | 주차별 방법론 버전. 3.x 와 섞이지 않게 거름 |
+| `GET /models` | AI 서비스 목록과 가중치 |
+| `GET /categories/{key}` | 카테고리 이름과 정보 |
+| `GET /categories/{key}/questions` | 카테고리에 속한 질문 목록 |
+| `GET /questions/{slug}/results?week=` | 질문 하나의 한 주 답변 전체. 언급된 브랜드와 인용 출처를 셉니다 |
+
+수요는 NAVER API HUB 의 쇼핑인사이트(`/shopping/v1/categories`, `/shopping/v1/category/keywords`)에서 받습니다.
+
 ### 한도 관리 (GenRank)
 
 - 분당 한도는 응답 헤더(`X-RateLimit-*`)를 따라 맞추고, 429/503 은 `Retry-After` 만큼 기다려 재시도합니다.
@@ -101,4 +116,4 @@ npm run weekly            # migrate → collect·compute·publish → 빌드 →
 - Claude Code (Anthropic): 저장소 구조, 설정 파일, DB 스키마, 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 합니다.
 - `scripts/probe/`의 1일 차 API 확인 스크립트(Python 표준 라이브러리만 사용)도 Claude Code로 작성했습니다
 - 오픈소스 라이브러리: Astro, Drizzle ORM, Vitest, Wrangler, tsx, dotenv, resvg-js (각 라이선스 따름)
-- 글꼴: Pretendard (SIL Open Font License 1.1). 화면은 npm `pretendard` 패키지, 공유 그림은 `assets/fonts` 의 파일을 씁니다
+- 글꼴: IBM Plex Sans KR (SIL Open Font License 1.1). 화면은 npm `@fontsource/ibm-plex-sans-kr` 패키지, 공유 그림은 같은 글꼴을 TTF 로 바꾼 `assets/fonts` 의 파일을 씁니다

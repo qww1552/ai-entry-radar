@@ -1,18 +1,16 @@
 ---
 import Base from "@/layouts/Base.astro";
-import { loadFeed } from "@/data/load";
 import { loadThresholds } from "@/lib/thresholds";
 import { loadMapping } from "@/lib/mapping";
 import { genrankCategoryUrl } from "@/lib/genrank";
 import { MATCH_LABEL, signedPct } from "@/lib/format";
 import { SLOTS } from "@/metrics/answers";
-const feed = await loadFeed();
 const th = loadThresholds();
 const mapping = loadMapping();
 ---
-<Base title="계산 방법과 한계" asOfWeek={feed.asOfWeek} image="methodology">
-  <div slot="hero" class="mhero"><h1>계산 방법과 한계</h1>
-  <p>이 페이지의 모든 지표와 판정은 GenRank.com이 발표한 값이 아니라, 이 서비스가 GenRank.com API와 네이버 데이터랩(쇼핑인사이트) 응답으로 직접 계산한 값입니다. 계산 코드와 설정 파일은 <a href="https://github.com/qww1552/ai-entry-radar">GitHub</a>에 공개되어 있습니다.</p></div>
+<Base title="계산 방법과 한계" image="methodology">
+  <h1>계산 방법과 한계</h1>
+  <p>이 페이지의 모든 지표와 판정은 GenRank.com이 발표한 값이 아니라, 이 서비스가 GenRank.com API와 네이버 데이터랩(쇼핑인사이트) 응답으로 직접 계산한 값입니다. 계산 코드와 설정 파일은 <a href="https://github.com/qww1552/ai-entry-radar">GitHub</a>에 공개되어 있습니다.</p>
 
   <nav class="toc" aria-label="목차">
     <a href="#question">무엇을 묻나</a> · <a href="#data">데이터</a> · <a href="#ai">AI 지표</a> · <a href="#demand">수요 지표</a> · <a href="#verdict">판정 규칙</a> · <a href="#hold">판정 보류</a> · <a href="#thresholds">임계값</a> · <a href="#knows">알 수 있는 것·없는 것</a> · <a href="#mapping">카테고리 매핑</a> · <a href="#tools">사용한 도구</a>
@@ -80,7 +78,7 @@ const mapping = loadMapping();
     <li><strong>AI 축 1차 (4주 수준)</strong>: 최근 4주 실효 브랜드 수의 95% 구간 하한이 {th.effBrandsOpenMin} 이상이면 분산, 상한이 {th.effBrandsOpenMin} 미만이면 집중.</li>
     <li><strong>AI 축 2차 (추세)</strong>: 구간이 기준에 걸칠 때만, HHI 추세의 95% 구간이 0을 포함하지 않으면 그 방향(+ 집중, − 분산)을 씁니다. 둘 다 아니면 판정 보류.</li>
     <li><strong>수요 축</strong>: 수요 증가율이 {signedPct(th.demandGrowthMin)}보다 크고 계절 요인이 아니면 수요 증가.</li>
-    <li><strong>첫 화면의 순서</strong>: 수요 증가율이 기준에 모자란 폭과, 브랜드 수 구간 하한이 기준에 모자란 비율을 더해 작은 순으로 보여줍니다. 판정과는 별개인 보기용 순서입니다.</li>
+    <li><strong>목록의 가까운 순</strong>: 수요 증가율이 기준에 모자란 폭과, 브랜드 수 구간 하한이 기준에 모자란 비율을 더해 작은 순으로 보여줍니다. 판정과는 별개인 보기용 순서입니다.</li>
   </ol>
 
   <h2 id="hold">판정 보류 (기본값이 보류)</h2>
@@ -135,18 +133,13 @@ const mapping = loadMapping();
   <ul>
     <li>Claude Code (Anthropic): 데이터 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 했습니다.</li>
     <li>오픈소스: Astro, Drizzle ORM(스키마·마이그레이션), Vitest, Wrangler, tsx, resvg-js (각 라이선스를 따름)</li>
-    <li>글꼴: Pretendard (SIL Open Font License 1.1)</li>
+    <li>글꼴: IBM Plex Sans KR (SIL Open Font License 1.1)</li>
     <li>데이터: GenRank.com API (출처: GenRank.com), 네이버 데이터랩 쇼핑인사이트 (NAVER API HUB)</li>
   </ul>
 </Base>
 <style>
-  .mhero { padding: 28px 0 48px; }
-  .mhero h1 { font-size: clamp(32px, 4vw, 46px); }
-  .mhero p { max-width: 760px; color: var(--on-deep); }
-  .mhero a { color: var(--mint); }
-  .toc { margin: 32px 0 0; line-height: 2.2; }
+  .toc { margin: 16px 0 0; line-height: 2.2; }
   p, li { max-width: 860px; }
   li { margin: 6px 0; }
   .quad td { width: 42%; }
-  h2 { scroll-margin-top: 12px; }
 </style>

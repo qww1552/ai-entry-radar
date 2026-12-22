@@ -2,7 +2,7 @@
  * 계산 결과를 화면 문장과 순서로 옮긴다. 순수 함수이고, 여기서 새 판정을 만들지 않는다.
  */
 import type { CategoryReport } from "@/metrics/report";
-import type { Verdict } from "@/metrics/verdict";
+import { VERDICT_LABEL, type Verdict } from "@/metrics/verdict";
 import { num, signedPct } from "./format";
 
 export const SITE_NAME = "AI 빈자리";
@@ -70,6 +70,37 @@ export function byDistance(reports: CategoryReport[]): CategoryReport[] {
     const x = d.get(a.key)!, y = d.get(b.key)!;
     return x === y ? (b.demand.metrics.growth8w ?? -Infinity) - (a.demand.metrics.growth8w ?? -Infinity) || (a.key < b.key ? -1 : 1) : x - y;
   });
+}
+
+/** 조건표의 결과 칸: 통과했는지, 얼마나 모자란지 */
+export function gateResult(r: CategoryReport, which: "demand" | "brand"): string {
+  const g = which === "demand" ? demandGate(r) : brandGate(r);
+  if (g.state === "pass") return "충족";
+  if (g.state === "unclear") return "판단 보류";
+  if (which === "brand") return "모자람";
+  if (r.demand.metrics.seasonalOnly) return "계절 요인";
+  const gap = demandGap(r)!;
+  return gap > 0 ? `${points(gap)} 모자람` : "모자람";
+}
+
+/** 최근 판정이 어떻게 이어졌는지 한 문장. 기록이 한 주뿐이면 null */
+export function historyLine(r: Pick<CategoryReport, "history">): string | null {
+  const v = r.history.map((h) => h.verdict);
+  if (v.length < 2) return null;
+  const run = (end: number) => { let n = 1; while (end - n >= 0 && v[end - n] === v[end]) n++; return n; };
+  const now = run(v.length - 1), label = VERDICT_LABEL[v[v.length - 1]];
+  if (now > 1) return `${now}주째 ${label}${ieyo(label)}`;
+  const before = run(v.length - 2), was = VERDICT_LABEL[v[v.length - 2]];
+  const past = `${was}${ieyo(was) === "예요" ? "였어요" : "이었어요"}`;
+  return before > 1 ? `지난주까지 ${before}주 연속 ${past}` : `지난주에는 ${past}`;
+}
+
+/** 품목 단위로 많이 오른 순서. 계절 요인과 표본 부족은 뺀다 */
+export function risingItems(reports: CategoryReport[], n: number) {
+  return reports
+    .flatMap((r) => r.subItems.filter((s) => s.metrics.sufficient && !s.metrics.seasonalOnly && (s.metrics.growth8w ?? 0) > 0).map((s) => ({ r, s })))
+    .sort((a, b) => b.s.metrics.growth8w! - a.s.metrics.growth8w!)
+    .slice(0, n);
 }
 
 /** 상세 화면의 결론 두 문장 */

@@ -1,0 +1,12 @@
+---
+/** 최근 1년 쇼핑 클릭과, 판정에 쓰는 두 8주 평균 */
+import type { CategoryReport } from "@/metrics/report";
+import { shortWeek } from "@/lib/format";
+import LineChart from "./LineChart.astro";
+interface Props { report: CategoryReport; note: string }
+const { report: r, note } = Astro.props;
+const points = r.demand.series.slice(-52).map((p) => ({ x: shortWeek(p.week), y: +p.ratio.toFixed(2), tip: `${p.week} 주 (월요일 시작)\n상대 지수 ${p.ratio.toFixed(1)}` }));
+const n = points.length;
+const means = n >= 16 ? [{ from: n - 16, to: n - 9, label: "직전 8주" }, { from: n - 8, to: n - 1, label: "최근 8주" }] : [];
+---
+{n ? <LineChart points={points} dots={false} yLabel={note} xLabelEvery={8} means={means} ariaLabel={`${r.name} 네이버 쇼핑 클릭 상대 지수`} /> : <p class="muted">수요 데이터가 없어요.</p>}

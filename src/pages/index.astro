@@ -1,215 +1,86 @@
 ---
 import Base from "@/layouts/Base.astro";
-import Gauge from "@/components/Gauge.astro";
-import OpportunityMap from "@/components/OpportunityMap.astro";
-import Spark from "@/components/Spark.astro";
+import BarList from "@/components/BarList.astro";
+import Check from "@/components/Check.astro";
+import DemandChart from "@/components/DemandChart.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
-import { VERDICT_LABEL } from "@/metrics/verdict";
-import { genrankCategoryUrl } from "@/lib/genrank";
-import { num, signedPct } from "@/lib/format";
-import { brandGate, byDistance, demandGate, homeHeadline, shortName, VERDICTS } from "@/lib/view";
+import { pct, signedPct } from "@/lib/format";
+import { byDistance, distance, historyLine, homeHeadline, risingItems, shortName } from "@/lib/view";
 const feed = await loadFeed();
 const list = byDistance(feed.reports);
 const near = list[0];
 const head = homeHeadline(list);
-const FIRST = 10;
 const changed = list.filter((r) => r.previousVerdict && r.previousVerdict !== r.verdict);
-const filters = [{ id: "all", label: "전체", n: list.length }, ...VERDICTS.map((v) => ({ id: v, label: VERDICT_LABEL[v], n: list.filter((r) => r.verdict === v).length }))];
-const onEdge = list.filter((r) => r.verdict === "hold" && r.demand.metrics.growth8w !== null && r.level.weighted.eff !== null);
-const brandMax = Math.max(60, ...list.map((r) => r.level.weighted.ci?.[1] ?? 0)) + 2;
+const rising = risingItems(list, 6);
+const nearTitle = near && (near.verdict === "open" ? `진입 기회: ${shortName(near)}` : distance(near) === Infinity ? shortName(near) : `가장 가까운 곳: ${shortName(near)}`);
 ---
-<Base title="이번 주 판정" asOfWeek={feed.asOfWeek}>
-  <div slot="hero" class="hero">
-    <div class="say">
-      <h1>{near ? <>이번 주<br />{head.title}</> : "아직 계산된 판정이 없어요"}</h1>
-      <p class="lead">{near ? head.lead : "주간 계산이 처음 끝나면 이곳에 카테고리별 판정이 표시돼요."}</p>
-      {near && <a class="cta" href={`/category/${near.key}/`}>{shortName(near)} 살펴보기</a>}
-      <p class="what">쇼핑 수요가 늘고, AI가 아직 여러 브랜드를 고루 언급하는 카테고리를 ‘진입 기회’로 표시해요. AI 서비스 6곳과 네이버 쇼핑 데이터로 매주 {list.length || 20}곳을 판정합니다.</p>
-    </div>
-    {near && (
-      <figure id="map">
-        <div class="wide"><OpportunityMap reports={list} width={680} height={470} font={14} radius={8} focus={near.key} /></div>
-        <div class="narrow"><OpportunityMap reports={list} width={350} height={330} font={13} radius={6} focus={near.key} /></div>
-        <div class="axis"><span>← 쇼핑 수요 감소</span><span>쇼핑 수요 증가 →</span></div>
-        <figcaption>위쪽일수록 AI가 더 많은 브랜드를 고루 언급해요. 점을 누르면 근거를 볼 수 있어요.{onEdge.length > 0 && " 속이 빈 점은 오차 범위가 기준에 걸쳐 판정을 미룬 곳이에요."}</figcaption>
-      </figure>
-    )}
+<Base title="이번 주 판정">
+  {near && <p slot="say" class="say"><strong>이번 주 {head.title}.</strong> {head.lead}</p>}
+  <div class="intro">
+    <h1>{near ? `이번 주 ${head.title}` : "아직 계산된 판정이 없어요"}</h1>
+    <p class="lead">{near ? head.lead : "주간 계산이 처음 끝나면 이곳에 카테고리별 판정이 표시돼요."}</p>
   </div>
+  <p class="what">쇼핑 수요가 늘고, AI가 아직 여러 브랜드를 고루 언급하는 카테고리를 ‘진입 기회’로 표시해요. AI 서비스 6곳의 답변과 네이버 쇼핑 클릭으로 매주 {list.length || 20}곳을 판정합니다.</p>
 
   {feed.error && <p class="notice">데이터를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>}
   {feed.stale && <p class="notice">이번 주 측정이 아직 반영되지 않았어요. 아래는 {feed.asOfWeek} 주 기준이에요.</p>}
 
   {near && (
-    <div class="cols">
-      <section class="main">
-        <h2>진입 기회에 가까운 순서</h2>
-        <p class="sub">두 기준에 모자란 폭이 작은 카테고리부터 보여드려요.</p>
-        <div class="tools" data-tools hidden>
-          <div class="filters" role="group" aria-label="판정으로 거르기">
-            {filters.map((f) => <button type="button" data-filter={f.id} aria-pressed={f.id === "all" ? "true" : "false"}>{f.label} {f.n}</button>)}
+    <>
+      <section>
+        <div class="ti"><h2>{nearTitle}</h2><VerdictBadge verdict={near.verdict} />{historyLine(near) && <span class="muted">{historyLine(near)}</span>}<a href={`/category/${near.key}/`}>근거와 다음 할 일 보기</a></div>
+        <Check report={near} />
+        <div class="duo">
+          <div>
+            <h3>쇼핑 클릭, 최근 1년</h3>
+            <p class="sub">상대 지수예요. 굵은 선은 8주 평균이에요.</p>
+            <DemandChart report={near} note="" />
           </div>
-          <label class="search">
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 12L16 16" stroke="currentColor" stroke-width="2" /></svg>
-            <input type="search" placeholder="카테고리, 품목, 브랜드 찾기" aria-label="카테고리, 품목, 브랜드 찾기" data-search />
-          </label>
+          <div>
+            <h3>AI가 언급한 브랜드</h3>
+            <p class="sub">최근 4주 답변 {near.level.unweighted.nAnswers}건, 전체 언급 중 비중이에요.</p>
+            <BarList ariaLabel="브랜드별 언급 비중" rows={near.topBrands.slice(0, 8).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1) }))} />
+          </div>
         </div>
-        <table class="list">
-          <thead><tr><th>카테고리</th><th>쇼핑 클릭 1년</th><th>최근 8주</th><th>AI가 언급한 브랜드</th><th>많이 언급된 브랜드</th></tr></thead>
-          <tbody>
-            {list.map((r) => {
-              const l = r.level.weighted, dm = r.demand.metrics;
-              return (
-                <tr data-key={r.key} data-verdict={r.verdict} data-text={[r.name, shortName(r), ...r.subItems.map((s) => s.label), ...r.topBrands.slice(0, 12).map((b) => b.brand)].join(" ").toLowerCase()} class:list={{ on: r.key === near.key }}>
-                  <th scope="row"><a href={`/category/${r.key}/`}>{r.name}</a><VerdictBadge verdict={r.verdict} /></th>
-                  <td class="spark"><Spark values={r.demand.series.slice(-52).map((p) => p.ratio)} /></td>
-                  <td class="g"><strong>{dm.sufficient ? signedPct(dm.growth8w, 1) : "부족"}</strong>{dm.seasonalOnly && <small>계절 요인</small>}</td>
-                  <td class="e"><span class="only-narrow">AI 브랜드 </span><strong>{l.eff === null ? "–" : `${Math.round(l.eff)}개`}</strong> <small>{num(l.ci?.[0], 0)}~{num(l.ci?.[1], 0)}</small></td>
-                  <td class="b">{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "–"}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <p class="none" data-none hidden>이번 주에는 해당하는 카테고리가 없어요.</p>
-        <button type="button" class="btn line more" data-more hidden>{list.length}곳 모두 보기</button>
-        <p class="small muted">쇼핑 클릭은 최근 8주를 직전 8주와 비교한 상대 지수예요. 브랜드 수는 언급 비중을 고려한 실효 브랜드 수이고, 옆의 작은 숫자는 95% 구간이에요. <a href="/methodology/">계산 방법</a></p>
       </section>
-
-      <aside>
-        <div class="panels">
-          {list.map((r) => (
-            <section class="panel" data-panel={r.key} hidden={r.key !== near.key}>
-              <div class="ph"><h2>{r.name}</h2><VerdictBadge verdict={r.verdict} /></div>
-              <p class="line">{r.verdictLine}</p>
-              <Gauge title="수요가 늘고 있나요?" gate={demandGate(r)} min={-0.5} max={0.6} threshold={r.thresholds.demandGrowthMin} thresholdLabel={`기준 ${signedPct(r.thresholds.demandGrowthMin)}`} value={r.demand.metrics.growth8w} />
-              <Gauge title="AI 답변이 고루 나뉘나요?" gate={brandGate(r)} min={0} max={brandMax} threshold={r.thresholds.effBrandsOpenMin} thresholdLabel={`기준 ${r.thresholds.effBrandsOpenMin}개`} value={r.level.weighted.eff} range={r.level.weighted.ci} />
-              <p class="top2">AI가 가장 많이 언급한 브랜드 <strong>{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "없음"}</strong></p>
-              <a class="btn" href={`/category/${r.key}/`}>근거와 다음 할 일 보기</a>
-              <a class="src" href={genrankCategoryUrl(r.key)}>GenRank.com 원본 순위</a>
-            </section>
-          ))}
-        </div>
-        {changed.length > 0 && (
-          <section class="changes">
-            <h2>지난주와 달라진 곳</h2>
-            <ul>{changed.map((r) => (
-              <li><a href={`/category/${r.key}/`}>{shortName(r)}</a><span><VerdictBadge verdict={r.previousVerdict!} /><span aria-label="에서">→</span><VerdictBadge verdict={r.verdict} /></span></li>
-            ))}</ul>
+      <div class="duo">
+        {rising.length > 0 && (
+          <section>
+            <h2>쇼핑 수요가 많이 오른 품목</h2>
+            <p class="sub">최근 8주 증감. 계절 요인으로 오른 품목은 뺐어요.</p>
+            <table>
+              <thead><tr><th>품목</th><th>카테고리</th><th class="num">8주 증감</th></tr></thead>
+              <tbody>{rising.map(({ r, s }) => <tr><th scope="row">{s.label}</th><td><a href={`/category/${r.key}/#items`}>{shortName(r)}</a></td><td class="num">{signedPct(s.metrics.growth8w, 1)}</td></tr>)}</tbody>
+            </table>
           </section>
         )}
-      </aside>
-    </div>
+        <section>
+          <h2>지난주와 판정이 바뀐 곳</h2>
+          <p class="sub">{changed.length ? `${list.length}곳 가운데 ${changed.length}곳이 바뀌었어요.` : "이번 주에는 바뀐 곳이 없어요."}</p>
+          {changed.length > 0 && (
+            <table>
+              <thead><tr><th>카테고리</th><th>지난주</th><th>이번 주</th></tr></thead>
+              <tbody>{changed.map((r) => <tr><th scope="row"><a href={`/category/${r.key}/`}>{shortName(r)}</a></th><td><VerdictBadge verdict={r.previousVerdict!} /></td><td><VerdictBadge verdict={r.verdict} /></td></tr>)}</tbody>
+            </table>
+          )}
+        </section>
+      </div>
+    </>
   )}
 </Base>
-<script define:vars={{ FIRST }}>
-  const rows = [...document.querySelectorAll("tr[data-key]")];
-  if (rows.length) {
-    const panels = [...document.querySelectorAll("[data-panel]")];
-    const buttons = [...document.querySelectorAll("[data-filter]")];
-    const search = document.querySelector("[data-search]"), more = document.querySelector("[data-more]"), none = document.querySelector("[data-none]");
-    let filter = "all", all = false;
-    const draw = () => {
-      const q = search.value.trim().toLowerCase();
-      const hit = rows.filter((r) => (filter === "all" || r.dataset.verdict === filter) && r.dataset.text.includes(q));
-      const shown = all || filter !== "all" || q ? hit : hit.slice(0, FIRST);
-      rows.forEach((r) => (r.hidden = !shown.includes(r)));
-      more.hidden = shown.length === hit.length;
-      none.hidden = hit.length > 0;
-    };
-    const pick = (key) => {
-      panels.forEach((p) => (p.hidden = p.dataset.panel !== key));
-      rows.forEach((r) => r.classList.toggle("on", r.dataset.key === key));
-    };
-    document.querySelector("[data-tools]").hidden = false;
-    buttons.forEach((b) => b.addEventListener("click", () => {
-      filter = b.dataset.filter;
-      buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      draw();
-    }));
-    search.addEventListener("input", draw);
-    more.addEventListener("click", () => { all = true; draw(); });
-    // 줄에 마우스를 올리거나 초점이 가면 옆 칸에 근거를 미리 보여주고, 누르면 상세로 간다
-    rows.forEach((r) => {
-      r.addEventListener("pointerenter", () => pick(r.dataset.key));
-      r.addEventListener("focusin", () => pick(r.dataset.key));
-    });
-    draw();
-  }
-</script>
 <style>
-  .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px; padding: 36px 0 56px; }
-  .say { flex: 1 1 380px; min-width: 0; }
-  h1 { font-size: clamp(34px, 4.2vw, 54px); line-height: 1.16; }
-  .lead { margin: 20px 0 0; font-size: 19px; line-height: 1.6; color: var(--on-deep); max-width: 460px; }
-  .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; margin-top: 28px; border-radius: 10px; background: var(--mint); color: #06251C; font-weight: 700; font-size: 17px; text-decoration: none; }
-  .cta:hover { background: #8DF6CB; color: #06251C; }
-  .what { margin: 32px 0 0; padding-top: 20px; border-top: 1px solid #2C5148; font-size: 15px; color: var(--on-deep-2); max-width: 460px; }
-  figure { flex: 1.35 1 480px; min-width: 0; margin: 0; }
-  .narrow { display: none; }
-  .axis { display: flex; justify-content: space-between; padding-top: 10px; font-size: 14px; color: var(--on-deep-2); }
-  figcaption { padding-top: 6px; font-size: 14px; color: var(--on-deep-2); }
-  .cols { display: flex; align-items: flex-start; gap: 48px 40px; padding-top: 52px; }
-  .main { flex: 1 1 auto; min-width: 0; }
-  .main > h2 { margin: 0; font-size: 28px; }
-  aside { flex: 0 0 360px; position: sticky; top: 20px; display: flex; flex-direction: column; gap: 32px; }
-  .tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
-  .filters button { min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
-  .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; color: var(--sub); }
-  .search:focus-within { outline: 3px solid #1D9E74; outline-offset: 2px; }
-  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ink); }
-  .list th[scope="row"] { width: 34%; }
-  .list td, .list th[scope="row"] { padding: 14px 12px; vertical-align: middle; }
-  .list tbody tr { position: relative; }
-  .list th a { display: block; width: fit-content; margin-bottom: 5px; color: var(--ink); font-size: 16px; text-decoration: none; }
-  .list th a::after { content: ""; position: absolute; inset: 0; }
-  .list tr:hover th a { text-decoration: underline; }
-  .list strong { font-size: 17px; }
-  .list small { font-size: 14px; color: var(--sub); }
-  .g, .e { white-space: nowrap; }
-  .g small { display: block; }
-  .only-narrow { display: none; }
-  .none { padding: 24px 12px; margin: 0; color: var(--sub); }
-  .more { width: 100%; margin-top: 16px; }
-  .panel { border: 1px solid var(--edge); border-radius: 14px; padding: 26px; }
-  .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-  .ph h2 { margin: 0; font-size: 22px; }
-  .line { margin: 10px 0 20px; font-size: 18px; font-weight: 600; line-height: 1.45; }
-  .top2 { margin: 0 0 18px; color: var(--sub); font-size: 15px; }
-  .top2 strong { color: var(--ink); }
-  .panel .btn { width: 100%; }
-  .src { display: flex; justify-content: center; padding: 12px 0 0; font-size: 15px; font-weight: 600; }
-  .changes h2 { margin: 0 0 8px; font-size: 20px; }
-  .changes ul { list-style: none; margin: 0; padding: 0; }
-  .changes li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-  .changes li > a { color: var(--ink); font-weight: 700; }
-  .changes li > span { display: flex; align-items: center; gap: 6px; }
-  @media (min-width: 1041px) { .list tr.on > * { background: var(--pick); } }
-  @media (max-width: 1040px) {
-    .cols { flex-direction: column-reverse; align-items: stretch; padding-top: 40px; }
-    aside { position: static; flex: none; }
-    .panels { display: none; }
-  }
-  @media (max-width: 720px) {
-    .hero { padding: 16px 0 32px; gap: 24px; }
-    .say, figure { flex-basis: 100%; }
-    .lead { margin-top: 14px; font-size: 17px; }
-    .cta { width: 100%; margin-top: 20px; }
-    .what { display: none; }
-    .wide { display: none; }
-    .narrow { display: block; }
-    .main > h2 { font-size: 22px; }
-    .list thead, .spark, .b { display: none; }
-    .list tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-    .list th[scope="row"], .list td { width: auto; border: 0; padding: 0; }
-    .list th[scope="row"] { grid-row: 1 / 3; }
-    .g, .e { text-align: right; }
-    .list .g strong { font-size: 18px; }
-    .g small { display: inline; margin-left: 6px; }
-    .e, .list .e strong { font-size: 14px; font-weight: 400; color: var(--sub); }
-    .e small { display: none; }
-    .only-narrow { display: inline; }
+  .say { display: none; margin: 0; padding: 0 20px 12px; }
+  .lead { margin: 4px 0 0; font-size: 17px; }
+  .what { margin: 10px 0 0; max-width: 720px; color: var(--sub); }
+  .ti { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 28px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .ti h2 { margin: 0; font-size: 20px; }
+  .ti a { margin-left: auto; }
+  @media (max-width: 860px) {
+    .say { display: block; }
+    /* 같은 문장이 목록 위에 있으므로 제목은 화면 낭독기에만 남긴다 */
+    .intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .what { margin-top: 0; }
+    .ti a { margin-left: 0; padding: 8px 0; flex-basis: 100%; }
   }
 </style>
