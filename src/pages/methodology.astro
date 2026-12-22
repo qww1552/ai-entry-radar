@@ -3,13 +3,14 @@ import Base from "@/layouts/Base.astro";
 import { loadFeed } from "@/data/load";
 import { loadThresholds } from "@/lib/thresholds";
 import { loadMapping } from "@/lib/mapping";
+import { genrankCategoryUrl } from "@/lib/genrank";
 import { MATCH_LABEL, signedPct } from "@/lib/format";
 import { SLOTS } from "@/metrics/answers";
 const feed = await loadFeed();
 const th = loadThresholds();
 const mapping = loadMapping();
 ---
-<Base title="방법론·한계" asOfWeek={feed.asOfWeek}>
+<Base title="방법론·한계" asOfWeek={feed.asOfWeek} image="methodology">
   <h1>방법론과 한계</h1>
   <p class="muted">이 페이지의 모든 지표와 판정은 GenRank.com이 발표한 값이 아니라, 이 서비스가 GenRank.com API와 네이버 데이터랩(쇼핑인사이트) 응답으로 직접 계산한 값입니다. 계산 코드와 설정 파일은 <a href="https://github.com/qww1552/ai-entry-radar">GitHub</a>에 공개되어 있습니다.</p>
 
@@ -119,14 +120,15 @@ const mapping = loadMapping();
   <div class="table-wrap"><table class="small">
     <thead><tr><th>GenRank 카테고리</th><th>네이버 분야 / 키워드</th><th>품질</th><th>메모</th></tr></thead>
     <tbody>{mapping.map((m) => (
-      <tr><td>{m.genrankName}<br /><code>{m.genrankKey}</code></td><td>{m.naverCids.join(", ")}<br /><span class="muted">{m.naverKeywords.join(", ")}</span></td><td>{MATCH_LABEL[m.matchQuality]}</td><td>{m.note}</td></tr>
+      <tr><td><a href={genrankCategoryUrl(m.genrankKey)}>{m.genrankName}</a><br /><code>{m.genrankKey}</code></td><td>{m.naverCids.join(", ")}<br /><span class="muted">{m.naverKeywords.join(", ")}</span></td><td>{MATCH_LABEL[m.matchQuality]}</td><td>{m.note}</td></tr>
     ))}</tbody>
   </table></div>
 
   <h2 id="tools">사용한 AI 도구와 외부 코드</h2>
   <ul>
     <li>Claude Code (Anthropic): 데이터 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 했습니다.</li>
-    <li>오픈소스: Astro, Drizzle ORM(스키마·마이그레이션), Vitest, Wrangler, tsx (각 라이선스를 따름)</li>
+    <li>오픈소스: Astro, Drizzle ORM(스키마·마이그레이션), Vitest, Wrangler, tsx, resvg-js (각 라이선스를 따름)</li>
+    <li>공유 그림의 글꼴: Pretendard (SIL Open Font License 1.1)</li>
     <li>데이터: GenRank.com API (출처: GenRank.com), 네이버 데이터랩 쇼핑인사이트 (NAVER API HUB)</li>
   </ul>
 </Base>

@@ -1,8 +1,12 @@
 ---
 import SourceFooter from "@/components/SourceFooter.astro";
-interface Props { title: string; asOfWeek: string | null; description?: string }
-const { title, asOfWeek, description } = Astro.props;
+interface Props { title: string; asOfWeek: string | null; description?: string; image?: string }
+const { title, asOfWeek, description, image = "home" } = Astro.props;
 const path = Astro.url.pathname;
+const fullTitle = `${title} · AI 진입창 레이더`;
+const desc = description ?? "네이버 쇼핑 수요와 GenRank AI 답변 데이터로, 상품 카테고리별 AI 채널 브랜드 구도가 열려 있는지 매주 판정합니다.";
+const pageUrl = new URL(path, Astro.site).href;
+const imageUrl = new URL(`/og/${image}.png`, Astro.site).href;
 const nav = [
   { href: "/", label: "판정 피드" },
   { href: "/map/", label: "4분면 맵" },
@@ -14,8 +18,20 @@ const nav = [
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description ?? "네이버 쇼핑 수요와 GenRank AI 답변 데이터로, 상품 카테고리별 AI 채널 브랜드 구도가 열려 있는지 매주 판정합니다."} />
-    <title>{title} · AI 진입창 레이더</title>
+    <meta name="description" content={desc} />
+    <title>{fullTitle}</title>
+    <link rel="canonical" href={pageUrl} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AI 진입창 레이더" />
+    <meta property="og:locale" content="ko_KR" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={desc} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content={fullTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='none' stroke='%23257de0' stroke-width='3'/><circle cx='16' cy='16' r='7' fill='none' stroke='%2300b894' stroke-width='3'/><circle cx='16' cy='16' r='2.5' fill='%23257de0'/></svg>" />
   </head>
   <body>

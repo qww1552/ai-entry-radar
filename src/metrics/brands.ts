@@ -15,6 +15,8 @@ export type BrandMethod = "override" | "alias" | "first_token" | "not_brand";
 
 export interface BrandResolver {
   resolve(entityName: string): { brand: string; method: BrandMethod };
+  /** 이름이 제품이 아니라 브랜드 자체인가 (별칭과 통째로 일치) */
+  isBrandName(entityName: string): boolean;
 }
 
 export function normName(s: string): string {
@@ -36,7 +38,9 @@ export function makeResolver(aliasRows: { brand: string; aliases: string }[], ov
   aliases.sort((a, b) => b[0].length - a[0].length);
   const overrides = new Map(overrideRows.map((r) => [r.entity_name, r.brand]));
   const cache = new Map<string, { brand: string; method: BrandMethod }>();
+  const aliasNames = new Set(aliases.map(([a]) => a));
   return {
+    isBrandName: (name) => aliasNames.has(normName(name).trim()),
     resolve(name: string) {
       const hit = cache.get(name);
       if (hit) return hit;

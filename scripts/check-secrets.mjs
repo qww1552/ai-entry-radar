@@ -22,7 +22,7 @@ const blocked = [];
 for (const f of files) {
   if (f === ".env" || f.startsWith(".env.") && f !== ".env.example") { blocked.push(`${f}: .env 파일은 커밋하지 않습니다`); continue; }
   if (!existsSync(f)) continue;
-  const text = all ? readFileSync(f, "utf8") : execFileSync("git", ["show", `:${f}`], { encoding: "utf8" });
+  const text = all ? readFileSync(f, "utf8") : execFileSync("git", ["show", `:${f}`], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }); // 기본 1MB 로는 글꼴 파일에서 멈춘다;
   text.split("\n").forEach((line, i) => {
     for (const [name, re] of RULES) {
       const m = line.match(re);

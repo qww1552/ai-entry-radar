@@ -14,7 +14,7 @@ import { loadThresholds } from "@/lib/thresholds";
 import { loadResolver } from "@/metrics/brands";
 import { slotOf, toAnswers, type Answer, type QuestionResultBody, type Slot } from "@/metrics/answers";
 import { cmpStr } from "@/metrics/stats";
-import { buildReport, type CategoryReport } from "@/metrics/report";
+import { brandPagesOf, buildReport, type CategoryReport } from "@/metrics/report";
 import type { Verdict } from "@/metrics/verdict";
 import { allCached, type RawRecord } from "./rawCache";
 
@@ -110,6 +110,13 @@ export async function computeAll(log: (m: string) => void = console.log): Promis
     }, th);
     reports.push(rep);
     log(`  ${m.genrankKey}: ${rep.verdict}${rep.holdReasons.length ? ` (${rep.holdReasons[0]})` : ""} · 실효 브랜드 ${rep.level.weighted.eff?.toFixed(1) ?? "-"} [${rep.level.weighted.ci?.map((v) => v.toFixed(1)).join("~") ?? "-"}] · 수요 ${rep.demand.metrics.growth8w === null ? "-" : (rep.demand.metrics.growth8w * 100).toFixed(0) + "%"}`);
+  }
+
+  // 화면에 나오는 브랜드만 원본 GenRank 페이지를 붙인다
+  const pages = brandPagesOf(answersOf.values());
+  for (const r of reports) {
+    const shown = [...r.topBrands, ...r.matrix.rows, ...r.newEntrants].map((b) => b.brand).concat(r.openQuestions.flatMap((q) => q.topBrand ?? []));
+    r.brandPages = Object.fromEntries([...new Set(shown)].flatMap((b) => (pages.has(b) ? [[b, pages.get(b)!]] : [])));
   }
 
   const verdictHistory: Feed["verdictHistory"] = {};
