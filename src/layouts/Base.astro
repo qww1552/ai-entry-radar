@@ -76,7 +76,8 @@ const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfW
   :root { color-scheme: light; --ink: #1C1C1C; --sub: #62625D; --line: #DDDDD9; --edge: #B4B4AE; --side: #F4F4F2; --accent: #B3400A; }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: #fff; color: var(--ink); font-family: "IBM Plex Sans KR", "Plex Fallback", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
+  body { margin: 0; background: #fff; color: var(--ink); font-family: "IBM Plex Sans KR", -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: anywhere; }
+  .system-font body { font-family: -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
   .app { display: grid; grid-template-columns: 360px minmax(0, 1fr); align-items: start; }
   .page { min-width: 0; max-width: 1160px; padding: 22px 40px 40px; }
   a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: #9A9A94; }
