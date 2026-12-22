@@ -2,13 +2,15 @@
 import Base from "@/layouts/Base.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import LineChart from "@/components/LineChart.astro";
+import Check from "@/components/Check.astro";
+import DemandChart from "@/components/DemandChart.astro";
 import Spark from "@/components/Spark.astro";
 import NextSteps from "@/components/NextSteps.astro";
 import BarList from "@/components/BarList.astro";
 import { loadFeed } from "@/data/load";
 import type { CategoryReport } from "@/metrics/report";
 import { genrankCategoryUrl, genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank";
-import { brandGate, demandGate, GATE_LABEL, headline } from "@/lib/view";
+import { headline, historyLine } from "@/lib/view";
 import { num, pct, signedPct, shortWeek, CITATION_LABEL, MATCH_LABEL } from "@/lib/format";
 
 export async function getStaticPaths() {
@@ -35,14 +37,6 @@ const effPoints = (mode: "weighted" | "unweighted") => r.weekly.map((w) => {
     tip: `${w.week} 주\n실효 브랜드 ${num(m.effBrands)} (95% ${num(m.effCi?.[0])}~${num(m.effCi?.[1])})\n답변 ${m.nAnswers}건 · CR3 ${pct(m.cr3)} · 방법론 ${w.methodologyVersion ?? "–"}`,
   };
 });
-const ds = r.demand.series;
-const demandPoints = ds.slice(-52).map((p) => ({ x: shortWeek(p.week), y: +p.ratio.toFixed(2), tip: `${p.week} 주 (월요일 시작)\n상대 지수 합계 ${p.ratio.toFixed(1)}` }));
-const lastIdx = demandPoints.length - 1;
-const hl = demandPoints.length >= 16 ? [
-  { from: demandPoints[lastIdx - 15].x, to: demandPoints[lastIdx - 8].x, label: "직전 8주" },
-  { from: demandPoints[lastIdx - 7].x, to: demandPoints[lastIdx].x, label: "최근 8주" },
-] : [];
-const gates = [{ title: "쇼핑 수요", g: demandGate(r) }, { title: "AI가 언급한 브랜드", g: brandGate(r) }];
 const head = headline(r);
 const aboveWeeks = r.weekly.filter((w) => (w.weighted.effBrands ?? 0) > th.effBrandsOpenMin).length;
 const demandLine = !dm.sufficient || dm.growth8w === null ? dm.insufficientReason ?? "수요 데이터가 없어요."
@@ -51,63 +45,44 @@ const topRow = r.matrix.rows[0];
 const leads = r.consensus.agreeing.length, asked = r.consensus.withData.length;
 const matrixTitle = !topRow ? "AI별로 언급한 브랜드" : leads === asked ? `AI ${asked}곳 모두 ${topRow.brand}를 가장 많이 언급해요` : `가장 많이 언급된 브랜드도 AI마다 달라요`;
 const maxCell = Math.max(1, ...r.matrix.rows.flatMap((row) => Object.values(row.cells)));
-/** 진한 칸에는 흰 글자를 쓴다 */
-const heat = (v: number) => { const t = v / maxCell; return v === 0 ? "background:var(--soft)" : `background:rgb(${Math.round(226 - 226 * t)},${Math.round(245 - 133 * t)},${Math.round(236 - 157 * t)});color:${t > 0.8 ? "#fff" : "var(--ink)"}`; };
+/** 많이 언급할수록 진한 회색. 가장 진한 칸에서도 검은 글자가 읽히는 데까지만 쓴다 */
+const heat = (v: number) => { const c = Math.round(244 - 108 * (v / maxCell)); return `background:rgb(${c},${c},${c - 2})`; };
 const slotsWithData = r.matrix.slots.filter((s) => s.answers > 0);
 const history = r.history.filter((h) => h.verdict).slice(-6);
 const f4 = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(4)}`);
 const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${f4(tw.ciLow)}~${f4(tw.ciHigh)}]`;
 ---
-<Base title={`${r.name} 판정`} asOfWeek={r.asOfWeek} description={`${r.name}: ${r.verdictLabel}. ${head.join(" ")}`} image={r.key}>
-  <div slot="hero" class="hero">
-    <a class="back" href="/">이번 주 판정</a>
-    <div class="top">
-      <div class="say">
-        <p class="name">{r.name} <VerdictBadge verdict={r.verdict} /></p>
-        <h1>{head[0]}<br />{head[1]}</h1>
-        <ol aria-label="최근 판정 기록">{history.map((h) => <li>{shortWeek(h.asOfWeek)}<VerdictBadge verdict={h.verdict} onDark /></li>)}</ol>
-      </div>
-      <div class="gates">
-        {gates.map(({ title, g }) => (
-          <div class="gate"><p><span>{title}</span><strong class={g.state}>{GATE_LABEL[g.state]}</strong></p><b>{g.big}</b><p class="t">{g.text}</p></div>
-        ))}
-      </div>
-    </div>
+<Base title={`${r.name} 판정`} description={`${r.name}: ${r.verdictLabel}. ${head.join(" ")}`} image={r.key} current={r.key}>
+  <div class="ti">
+    <h1>{r.name}</h1><strong><VerdictBadge verdict={r.verdict} /></strong>
+    {historyLine(r) && <span class="muted">{historyLine(r)}</span>}
+    <a href={sourceUrl}>GenRank.com 원본</a>
   </div>
-
+  <p class="lead">{head.join(" ")}</p>
   {r.verdict === "hold" && <p class="notice"><strong>판정을 미룬 이유</strong> {r.holdReasons.join(". ")}.</p>}
   {r.matchQuality === "proxy" && <p class="notice">이 카테고리는 네이버 쇼핑 분야와 GenRank 카테고리가 정확히 맞지 않아, 대표 키워드의 클릭으로 수요를 대신 봤어요. 수요 수치는 참고로만 보세요.</p>}
 
-  <div class="two">
+  <Check report={r} />
+
+  <div class="duo">
     <section>
-      <h2>쇼핑 수요</h2>
+      <h2>쇼핑 클릭, 최근 1년</h2>
       <p class="sub">{demandLine}</p>
-      {demandPoints.length ? (
-        <LineChart points={demandPoints} dots={false} yLabel={`네이버 쇼핑 클릭, 최근 52주. 실제 클릭 수가 아니라 상대 지수예요.${dm.yoy === null ? "" : ` 작년 같은 때보다 ${pct(Math.abs(dm.yoy), 1)} ${dm.yoy >= 0 ? "많아요" : "적어요"}.`}`} xLabelEvery={8} highlight={hl} ariaLabel={`${r.name} 네이버 쇼핑 클릭 상대 지수`} />
-      ) : <p class="muted">수요 데이터가 없어요.</p>}
+      <DemandChart report={r} note={`실제 클릭 수가 아니라 상대 지수예요. 굵은 선은 8주 평균이에요.${dm.yoy === null ? "" : ` 작년 같은 때보다 ${pct(Math.abs(dm.yoy), 1)} ${dm.yoy >= 0 ? "많아요" : "적어요"}.`}`} />
     </section>
     <section>
-      <h2>AI가 언급한 브랜드 수</h2>
-      <p class="sub">{aboveWeeks === r.weekly.length ? `${aboveWeeks}주 내내` : `${r.weekly.length}주 가운데 ${aboveWeeks}주가`} 기준 {th.effBrandsOpenMin}개보다 많았어요.</p>
-      <div class="mode" data-show="weighted">
-        <LineChart points={effPoints("weighted")} yLabel="GenRank.com 측정값으로 직접 계산했어요. 옅은 띠는 95% 구간이고, 판정에는 최근 4주를 합친 값을 써요." threshold={{ y: th.effBrandsOpenMin, label: `기준 ${th.effBrandsOpenMin}개` }} ariaLabel={`${r.name} 주별 AI가 언급한 브랜드 수`} />
-      </div>
-      <div class="mode" data-show="unweighted" hidden>
-        <LineChart points={effPoints("unweighted")} yLabel="AI 서비스 6곳의 답변을 똑같은 비중으로 셌을 때의 값이에요." threshold={{ y: th.effBrandsOpenMin, label: `기준 ${th.effBrandsOpenMin}개` }} ariaLabel={`${r.name} 주별 AI가 언급한 브랜드 수 (같은 비중)`} />
-      </div>
-      <div class="toggle" role="group" aria-label="AI 서비스 비중">
-        <button type="button" data-mode="weighted" aria-pressed="true">이용 비중 반영</button>
-        <button type="button" data-mode="unweighted" aria-pressed="false">모두 같은 비중</button>
-      </div>
+      <h2>AI가 언급한 브랜드</h2>
+      <p class="sub">최근 4주 답변 {lu.nAnswers}건, 전체 언급 중 비중이에요.</p>
+      <BarList ariaLabel="브랜드별 언급 비중" rows={r.topBrands.slice(0, 9).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1), href: brandLink(b.brand)?.href, linkTitle: brandLink(b.brand)?.title, tip: `${b.brand}\n답변 ${lu.nAnswers}건 중 ${b.answers}건에서 언급` }))} />
     </section>
   </div>
 
   {r.subItems.length > 0 && (
     <section>
-      <h2>어떤 품목이 늘고 있나요?</h2>
+      <h2 id="items">품목별 쇼핑 수요</h2>
       <p class="sub">{r.name} 안의 품목별 쇼핑 클릭이에요. 품목 하나를 묻는 AI 답변은 적어서 판정은 내리지 않아요.</p>
       <table class="items">
-        <thead><tr><th>품목</th><th>쇼핑 클릭 1년</th><th>최근 8주</th><th>AI가 가장 많이 언급한 브랜드</th></tr></thead>
+        <thead><tr><th>품목</th><th>쇼핑 클릭 1년</th><th>최근 8주</th><th>AI 1위 브랜드</th></tr></thead>
         <tbody>{r.subItems.map((s) => (
           <tr>
             <th scope="row">{s.label}</th>
@@ -136,7 +111,32 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
 
   <NextSteps report={r} all={all} />
 
-  <div class="two">
+  <div class="duo">
+    <section>
+      <h2>AI가 언급한 브랜드 수</h2>
+      <p class="sub">{aboveWeeks === r.weekly.length ? `${aboveWeeks}주 내내` : `${r.weekly.length}주 가운데 ${aboveWeeks}주가`} 기준 {th.effBrandsOpenMin}개보다 많았어요.</p>
+      <div class="mode" data-show="weighted">
+        <LineChart points={effPoints("weighted")} yLabel="GenRank.com 측정값으로 직접 계산했어요. 옅은 띠는 95% 구간이고, 판정에는 최근 4주를 합친 값을 써요." threshold={{ y: th.effBrandsOpenMin, label: `기준 ${th.effBrandsOpenMin}개` }} ariaLabel={`${r.name} 주별 AI가 언급한 브랜드 수`} />
+      </div>
+      <div class="mode" data-show="unweighted" hidden>
+        <LineChart points={effPoints("unweighted")} yLabel="AI 서비스 6곳의 답변을 똑같은 비중으로 셌을 때의 값이에요." threshold={{ y: th.effBrandsOpenMin, label: `기준 ${th.effBrandsOpenMin}개` }} ariaLabel={`${r.name} 주별 AI가 언급한 브랜드 수 (같은 비중)`} />
+      </div>
+      <div class="toggle" role="group" aria-label="AI 서비스 비중">
+        <button type="button" data-mode="weighted" aria-pressed="true">이용 비중 반영</button>
+        <button type="button" data-mode="unweighted" aria-pressed="false">모두 같은 비중</button>
+      </div>
+    </section>
+    <section>
+      <h2>최근 판정</h2>
+      <p class="sub">같은 기준으로 지난 주차도 계산했어요.</p>
+      <table>
+        <thead><tr><th>주</th><th>판정</th><th class="num">쇼핑 수요</th><th class="num">브랜드</th></tr></thead>
+        <tbody>{[...history].reverse().map((h) => <tr><td>{shortWeek(h.asOfWeek)}</td><td><VerdictBadge verdict={h.verdict} /></td><td class="num">{signedPct(h.inputs.growth8w as number, 1)}</td><td class="num">{num(h.inputs.effBrands as number)}개</td></tr>)}</tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="duo">
     <section>
       <h2 id="sources">AI가 근거로 삼은 출처</h2>
       <p class="sub">AI 답변에 이름이 오르려면 어느 채널에 글이 쌓여야 하는지 보여줘요.</p>
@@ -174,9 +174,6 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
       </tbody>
     </table></div>
 
-    <h3>최근 4주 브랜드 점유율</h3>
-    <BarList ariaLabel="브랜드별 언급 점유율" rows={r.topBrands.slice(0, 12).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1), href: brandLink(b.brand)?.href, linkTitle: brandLink(b.brand)?.title, tip: `${b.brand}\n언급된 답변 ${b.answers}건 / ${lu.nAnswers}건\n점유율 ${pct(b.share, 1)} (가중 ${pct(b.weightedShare, 1)})` }))} />
-    <p class="small muted">점유율 = 그 브랜드가 언급된 답변 수 / 모든 브랜드 언급 합계 (한 답변에서 같은 브랜드는 1회). 제품명은 브랜드로 묶었습니다.</p>
     <h3>질문별 브랜드 수</h3>
     <div class="table-wrap"><table class="stack">
       <thead><tr><th>GenRank 질문</th><th class="num">실효 브랜드</th><th>가장 많이 언급</th><th class="num">답변</th></tr></thead>
@@ -212,60 +209,38 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
   }));
 </script>
 <style>
-  .hero { padding: 20px 0 52px; }
-  .back { display: inline-block; padding: 10px 0; color: var(--on-deep-2); font-size: 15px; }
-  .back:hover { color: #fff; }
-  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 36px 56px; margin-top: 8px; }
-  .say { flex: 1 1 440px; min-width: 0; }
-  .name { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; font-size: 20px; font-weight: 700; }
-  h1 { margin: 14px 0 26px; font-size: clamp(28px, 3.6vw, 46px); line-height: 1.24; }
-  .say ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
-  .say li { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--on-deep-2); }
-  .gates { flex: 1.15 1 440px; min-width: 0; display: flex; flex-wrap: wrap; gap: 16px; }
-  .gate { flex: 1 1 240px; min-width: 0; padding: 22px 24px; border-radius: 14px; background: #123A32; }
-  .gate p { display: flex; justify-content: space-between; gap: 12px; margin: 0; color: var(--on-deep); font-weight: 600; }
-  .gate b { display: block; margin: 8px 0 4px; font-size: 40px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em; }
-  .gate .t { display: block; color: var(--on-deep-2); font-size: 15px; font-weight: 400; }
-  .pass { color: var(--mint); } .fail { color: #FFB59E; } .unclear { color: #C9D6D1; }
-  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  .toggle { display: inline-flex; gap: 4px; margin-top: 12px; padding: 3px; border: 1px solid var(--edge); border-radius: 10px; }
-  .toggle button { min-height: 38px; padding: 0 14px; border: 0; border-radius: 7px; background: transparent; color: var(--sub); font-size: 14px; font-weight: 600; cursor: pointer; }
-  .toggle button[aria-pressed="true"] { background: var(--ink); color: #fff; }
-  .items th[scope="row"] { font-size: 16px; }
-  .items td, .items th[scope="row"] { vertical-align: middle; padding: 12px; }
-  .items .g strong { font-size: 17px; }
-  .items .up { color: var(--primary); }
-  .items small { display: block; font-size: 14px; color: var(--sub); }
-  .matrix { min-width: 680px; }
+  .ti { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
+  .ti a { margin-left: auto; }
+  .lead { margin: 4px 0 14px; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 17px; }
+  .toggle { display: flex; gap: 18px; margin-top: 4px; }
+  .toggle button { padding: 8px 0; border: 0; background: none; color: var(--sub); font-size: 14px; cursor: pointer; }
+  .toggle button[aria-pressed="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+  .items td, .items th[scope="row"] { vertical-align: middle; }
+  .items .up { color: var(--accent); }
+  .items .g strong:not(.up) { font-weight: 400; }
+  .items small { font-size: 14px; color: var(--sub); }
+  .items .g small { display: block; }
+  .matrix { min-width: 640px; }
   .matrix th { vertical-align: middle; overflow-wrap: normal; }
   .matrix thead th:not(:first-child), .matrix td { text-align: center; }
-  .matrix th[scope="row"] { font-size: 16px; white-space: nowrap; }
-  .matrix th[scope="row"] a { color: var(--ink); }
-  .matrix td { padding: 3px; vertical-align: middle; }
-  .matrix td span { display: flex; align-items: center; justify-content: center; min-height: 40px; border-radius: 6px; font-weight: 600; }
+  .matrix th[scope="row"] { white-space: nowrap; font-weight: 400; }
+  .matrix td { padding: 0; border: 1px solid #fff; vertical-align: middle; }
+  .matrix td span { display: block; padding: 7px 0; }
   .entrants { list-style: none; margin: 0; padding: 0; }
-  .entrants li { display: grid; grid-template-columns: minmax(84px, 30%) 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
-  .entrants a { color: var(--ink); }
-  .entrants span { color: var(--sub); font-size: 15px; }
-  .all { margin-top: 56px; border-top: 1px solid var(--edge); border-bottom: 1px solid var(--edge); }
-  .all summary { font-size: 18px; }
-  .all[open] { padding-bottom: 24px; }
+  .entrants li { display: grid; grid-template-columns: minmax(84px, 26%) 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .entrants span { color: var(--sub); font-size: 14px; }
+  .all { margin-top: 40px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .all[open] { padding-bottom: 20px; }
   .reasons { margin: 0; padding-left: 1.2rem; }
-  .reasons li { margin: 6px 0; }
-  @media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
+  .reasons li { margin: 4px 0; }
   @media (max-width: 720px) {
-    .hero { padding: 4px 0 32px; }
-    .say, .gates { flex-basis: 100%; }
-    h1 { margin: 12px 0 20px; }
-    .say li:nth-last-child(n + 5) { display: none; }
-    .gate { padding: 18px 20px; flex-basis: 100%; }
-    .gate b { font-size: 34px; }
+    .ti a { margin-left: 0; padding: 6px 0; }
+    .toggle button { padding: 12px 0; }
     .items thead, .items .spark { display: none; }
-    .items tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .items tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
     .items td, .items th[scope="row"] { border: 0; padding: 0; }
     .items .g { text-align: right; }
     .items .b { grid-column: 1 / -1; font-size: 14px; color: var(--sub); }
-    .items .b small { display: inline; }
     .matrix th[scope="row"], .matrix thead th:first-child { position: sticky; left: 0; background: #fff; z-index: 1; }
   }
 </style>

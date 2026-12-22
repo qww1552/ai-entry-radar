@@ -4,14 +4,12 @@ interface Props { asOfWeek: string | null }
 const { asOfWeek } = Astro.props;
 ---
 <footer>
-  <div class="wrap">
     <p><strong>출처: <a href="https://www.genrank.com/ko-kr">GenRank.com</a> · 네이버 데이터랩</strong> {asOfWeek ? `AI 답변은 ${asOfWeek} 주 측정(일요일 시작), 쇼핑 클릭은 네이버 쇼핑인사이트의 상대 지수예요.` : "아직 측정 결과가 없어요."}</p>
     <p>판정과 지표는 GenRank.com 발표가 아니라 이 서비스가 직접 계산한 값이에요. AI에 많이 나온다고 판매나 품질 순위가 높다는 뜻은 아니에요.</p>
     <p><a href="/methodology/">계산 방법</a> · <a href="https://github.com/qww1552/ai-entry-radar">소스 코드 (GitHub)</a> · GenRank.com 개발 공모전 2027 출품작</p>
-  </div>
 </footer>
 <style>
-  footer { margin-top: 72px; background: var(--soft); color: var(--sub); font-size: 15px; }
-  .wrap { padding-top: 32px; padding-bottom: 40px; }
-  p { margin: 0 0 6px; }
+  footer { margin-top: 44px; padding-top: 14px; border-top: 1px solid var(--line); color: var(--sub); font-size: 13px; }
+  a { color: inherit; }
+  p { margin: 0 0 4px; }
 </style>

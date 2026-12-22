@@ -1,7 +1,7 @@
 export const pct = (v: number | null | undefined, digits = 0) =>
   v === null || v === undefined || !Number.isFinite(v) ? "–" : `${(v * 100).toFixed(digits)}%`;
 export const signedPct = (v: number | null | undefined, digits = 0) =>
-  v === null || v === undefined || !Number.isFinite(v) ? "–" : `${v >= 0 ? "+" : ""}${(v * 100).toFixed(digits)}%`;
+  v === null || v === undefined || !Number.isFinite(v) ? "–" : `${v >= 0 ? "+" : "−"}${(Math.abs(v) * 100).toFixed(digits)}%`;
 export const num = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined || !Number.isFinite(v) ? "–" : v.toFixed(digits);
 export const shortWeek = (w: string) => `${Number(w.slice(5, 7))}/${Number(w.slice(8, 10))}`;

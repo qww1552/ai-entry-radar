@@ -19,17 +19,17 @@ const channels = mainChannels(r);
 const compare = compareCategories(r, all);
 ---
 <section class="next" id="next" data-options={JSON.stringify(options.map(({ text, genrank, naver, memo }) => ({ text, genrank, naver, memo })))}>
-  <div class="cols">
+  <div class="duo">
     {first && (
       <div class="ask">
-        <h2>이 질문부터 살펴보세요</h2>
-        <p class="sub">AI 답이 여러 브랜드로 넓게 갈리는 질문부터 보여드려요.</p>
+        <h2>답이 가장 갈리는 질문</h2>
+        <p class="sub">끼어들 여지가 큰 질문이에요. 골라서 바로 이어서 조사해 보세요.</p>
         <div class="qs" role="radiogroup" aria-label="살펴볼 질문">
           {options.map((o, i) => <label><input type="radio" name="next-q" value={i} checked={i === 0} /><span>{o.text}<small>{o.detail}</small></span></label>)}
         </div>
         <p class="actions">
           <button type="button" class="btn" data-copy="question">질문 복사하기</button>
-          <a data-genrank href={first.genrank}>AI 답변 원문 (GenRank.com)</a>
+          <a data-genrank href={first.genrank}>GenRank.com 답변</a>
           <a data-naver href={first.naver}>네이버 검색</a>
         </p>
       </div>
@@ -47,7 +47,7 @@ const compare = compareCategories(r, all);
   <div class="memo">
     <div><h3>조사 메모</h3><p>기획 문서에 바로 붙여 넣을 수 있게 정리했어요. 고른 질문이 함께 들어가요.</p>
       <button type="button" class="btn line" data-copy="memo">메모 복사하기</button> <span class="small" role="status" data-status></span></div>
-    <textarea readonly rows="9" aria-label="조사 메모" data-memo>{memo}</textarea>
+    <textarea readonly rows="12" aria-label="조사 메모" data-memo>{memo}</textarea>
   </div>
 </section>
 <script>
@@ -83,24 +83,19 @@ const compare = compareCategories(r, all);
   }
 </script>
 <style>
-  .cols { display: flex; flex-wrap: wrap; gap: 0 48px; }
-  .ask { flex: 1.2 1 440px; min-width: 0; }
-  .watch { flex: 1 1 340px; min-width: 0; }
-  .qs { display: flex; flex-direction: column; gap: 8px; }
-  label { display: block; cursor: pointer; }
-  input { position: absolute; opacity: 0; }
-  label span { display: block; padding: 12px 16px; border: 1.5px solid var(--edge); border-radius: 10px; font-weight: 600; }
-  label:hover span { border-color: var(--primary); }
-  input:checked + span { background: var(--pick); border-color: var(--primary); }
-  input:focus-visible + span { outline: 3px solid #1D9E74; outline-offset: 2px; }
+  .qs { border-top: 1px solid var(--line); }
+  label { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+  label:hover { background: var(--side); }
+  input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); transform: translateY(2px); }
+  input:checked + span { font-weight: 600; }
   small { display: block; font-size: 14px; font-weight: 400; color: var(--sub); }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 16px 0 0; }
-  .actions a { padding: 12px 0; font-weight: 600; }
-  ul { list-style: none; margin: 0; padding: 0; }
-  li { padding: 16px 0; border-top: 1px solid var(--line); font-weight: 600; }
-  .memo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 32px; margin-top: 40px; padding: 26px; border-radius: 14px; background: var(--soft); }
-  .memo h3 { margin: 0; font-size: 20px; }
-  .memo p { margin: 6px 0 16px; color: var(--sub); }
-  textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
-  @media (max-width: 720px) { .ask, .watch { flex-basis: 100%; } .memo { grid-template-columns: minmax(0, 1fr); padding: 20px; } }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; margin: 14px 0 0; }
+  .actions a { padding: 10px 0; }
+  ul { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
+  li { padding: 9px 0; border-top: 1px solid var(--line); }
+  .memo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 40px; margin-top: 36px; }
+  .memo h3 { margin: 0; font-size: 17px; }
+  .memo p { margin: 2px 0 12px; color: var(--sub); font-size: 14px; }
+  textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--edge); border-radius: 0; background: var(--side); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+  @media (max-width: 720px) { .memo { grid-template-columns: minmax(0, 1fr); } label { padding: 11px 0; } }
 </style>

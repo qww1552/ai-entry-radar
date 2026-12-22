@@ -22,7 +22,7 @@ describe("이어서 할 일", () => {
   });
   it("판정 상태마다 다음에 볼 조건이 다르다", () => {
     expect(watchConditions(report())).toEqual([
-      "쇼핑 클릭 증가율이 +10%를 넘는지 (지금 -18.0%)",
+      "쇼핑 클릭 증가율이 +10%를 넘는지 (지금 −18.0%)",
       "AI 답변의 실효 브랜드 수 구간이 15개 위로 올라가는지 (지금 5.6~7.4개)",
     ]);
     const hold = watchConditions(report({ aiState: "unclear", demandUp: true, growth: 0.54 }));
