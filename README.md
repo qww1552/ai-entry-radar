@@ -69,6 +69,7 @@ npm run weekly            # migrate → collect·compute·publish → 빌드 →
 |---|---|
 | `GENRANK_API_KEY` | 배치 |
 | `NAVER_API_HUB_CLIENT_ID`, `NAVER_API_HUB_CLIENT_SECRET` | 배치 |
+| `SITE_URL` (선택) | 빌드. 공유 그림 주소와 조사 메모에 들어가는 사이트 주소, 기본은 현재 배포 주소 |
 | `RAW_DIR` (선택) | 원본 캐시 위치, 기본 `data/raw` (git 제외) |
 
 ## 시크릿 보호
@@ -98,4 +99,5 @@ npm run weekly            # migrate → collect·compute·publish → 빌드 →
 
 - Claude Code (Anthropic): 저장소 구조, 설정 파일, DB 스키마, 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 합니다.
 - `scripts/probe/`의 1일 차 API 확인 스크립트(Python 표준 라이브러리만 사용)도 Claude Code로 작성했습니다
-- 오픈소스 라이브러리: Astro, Drizzle ORM, Vitest, Wrangler, tsx, dotenv (각 라이선스 따름)
+- 오픈소스 라이브러리: Astro, Drizzle ORM, Vitest, Wrangler, tsx, dotenv, resvg-js (각 라이선스 따름)
+- 글꼴: Pretendard (`assets/fonts`, SIL Open Font License 1.1). 공유 그림을 그릴 때만 씁니다

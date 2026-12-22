@@ -39,7 +39,7 @@ export interface Answer {
   /** 답변에 언급된 브랜드 (중복 제거, 브랜드 아님 제외) */
   brands: string[];
   /** 언급된 엔티티 이름 (원시 건수 확인용) */
-  entities: { id: string; name: string; brand: string; method: string }[];
+  entities: { id: string; slug?: string; name: string; brand: string; method: string; isBrand?: boolean }[];
   citationTypes: string[];
 }
 
@@ -50,7 +50,7 @@ export interface QuestionResultBody {
   responses: {
     model_id: string;
     status: "ok" | "empty" | "failed";
-    entities?: { id: string; name: string; rank: number }[];
+    entities?: { id: string; slug?: string; name: string; rank: number }[];
     citations?: { type: string | null; domain: string }[];
   }[];
 }
@@ -61,7 +61,7 @@ export function toAnswers(body: QuestionResultBody, weights: Record<Slot, number
   for (const r of body.responses) {
     const slot = slotOf(r.model_id);
     if (!slot || r.status === "failed") continue;
-    const entities = (r.entities ?? []).map((e) => ({ id: e.id, name: e.name, ...resolver.resolve(e.name) }));
+    const entities = (r.entities ?? []).map((e) => ({ id: e.id, slug: e.slug, name: e.name, isBrand: resolver.isBrandName(e.name), ...resolver.resolve(e.name) }));
     const brands = [...new Set(entities.filter((e) => e.method !== "not_brand" && e.brand).map((e) => e.brand))];
     out.push({
       week: body.week_start, question: body.question.slug, slot, weight: weights[slot] ?? 0,

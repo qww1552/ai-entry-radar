@@ -3,6 +3,7 @@ import Base from "@/layouts/Base.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
 import { VERDICT_LABEL, type Verdict } from "@/metrics/verdict";
+import { genrankCategoryUrl } from "@/lib/genrank";
 import { num, signedPct, shortWeek, MATCH_LABEL } from "@/lib/format";
 const feed = await loadFeed();
 const count = (v: Verdict) => feed.reports.filter((r) => r.verdict === v).length;
@@ -39,9 +40,9 @@ const summary: Verdict[] = ["open", "closing", "cooling", "locked", "hold"];
           <h2><VerdictBadge verdict={v} size="lg" /></h2>
           <div class="cards">
             {feed.reports.filter((r) => r.verdict === v).map((r) => (
-              <a class:list={["card", "jcard", { changed: r.previousVerdict && r.previousVerdict !== r.verdict }]} href={`/category/${r.key}/`}>
+              <article class:list={["card", "jcard", { changed: r.previousVerdict && r.previousVerdict !== r.verdict }]}>
                 <div class="top">
-                  <h3>{r.name}</h3>
+                  <h3><a class="cover" href={`/category/${r.key}/`}>{r.name}</a></h3>
                   {r.previousVerdict && r.previousVerdict !== r.verdict && <span class="chg">지난주 {VERDICT_LABEL[r.previousVerdict]}에서 변경</span>}
                 </div>
                 <p class="line">{r.verdict === "hold" ? `판정 보류: ${r.holdReasons[0] ?? ""}` : r.verdictLine}</p>
@@ -50,8 +51,8 @@ const summary: Verdict[] = ["open", "closing", "cooling", "locked", "hold"];
                   <div><dt>AI 실효 브랜드 수</dt><dd>{num(r.level.weighted.eff)}<span class="ci"> [{num(r.level.weighted.ci?.[0])}~{num(r.level.weighted.ci?.[1])}]</span></dd></div>
                   <div><dt>상위 브랜드</dt><dd>{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "–"}</dd></div>
                 </dl>
-                <p class="meta small muted">답변 {r.level.weighted.nAnswers}건 ({shortWeek(r.level.weighted.weeks[0] ?? r.asOfWeek)}~{shortWeek(r.asOfWeek)} 주) · 매핑 {MATCH_LABEL[r.matchQuality]}{r.matchQuality === "proxy" ? " ⚠" : ""}</p>
-              </a>
+                <p class="meta small muted">답변 {r.level.weighted.nAnswers}건 ({shortWeek(r.level.weighted.weeks[0] ?? r.asOfWeek)}~{shortWeek(r.asOfWeek)} 주) · 매핑 {MATCH_LABEL[r.matchQuality]}{r.matchQuality === "proxy" ? " ⚠" : ""} · <a class="src" href={genrankCategoryUrl(r.key)} aria-label={`GenRank.com의 ${r.name} 순위`}>GenRank.com 원본</a></p>
+              </article>
             ))}
           </div>
         </section>
@@ -69,8 +70,11 @@ const summary: Verdict[] = ["open", "closing", "cooling", "locked", "hold"];
   .chips a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px 4px 4px; }
   .chips .n { font-weight: 700; font-variant-numeric: tabular-nums; }
   .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-  .jcard { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; transition: border-color .15s; }
-  .jcard:hover, .jcard:focus-visible { border-color: var(--accent); }
+  .jcard { position: relative; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s; }
+  .cover { color: var(--text); text-decoration: none; }
+  .cover::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+  .src { position: relative; z-index: 1; }
+  .jcard:hover, .jcard:focus-within { border-color: var(--accent); }
   .jcard.changed { box-shadow: inset 4px 0 0 var(--v-closing); }
   .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
   .top h3 { margin: 0; font-size: 1.05rem; }

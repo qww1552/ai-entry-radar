@@ -3,6 +3,7 @@ import Base from "@/layouts/Base.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
 import { loadThresholds } from "@/lib/thresholds";
+import { genrankCategoryUrl } from "@/lib/genrank";
 import { num, signedPct, VERDICT_ICON } from "@/lib/format";
 import type { Verdict } from "@/metrics/verdict";
 const feed = await loadFeed();
@@ -37,7 +38,7 @@ for (const p of [...pts].sort((a, b) => sy(a.y) - sy(b.y))) {
 }
 const colorVar = (v: Verdict) => `var(--v-${v})`;
 ---
-<Base title="4분면 맵" asOfWeek={feed.asOfWeek}>
+<Base title="4분면 맵" asOfWeek={feed.asOfWeek} image="map">
   <h1>4분면 맵</h1>
   <p class="muted">가로축은 네이버 쇼핑 수요 증가율(최근 8주 / 직전 8주), 세로축은 최근 4주 AI 답변의 실효 브랜드 수입니다. 오른쪽 위일수록 "수요는 늘고, AI 답변 구도는 여러 브랜드로 퍼져 있는" 카테고리입니다. 원 크기는 최근 4주 AI 답변의 브랜드 언급 수, 회색은 판정 보류입니다. 원을 누르면 상세로 이동합니다.</p>
   {pts.length === 0 ? <p class="card">표시할 카테고리가 없습니다.</p> : (
@@ -66,9 +67,9 @@ const colorVar = (v: Verdict) => `var(--v-${v})`;
   )}
   <h2>표로 보기</h2>
   <div class="table-wrap"><table>
-    <thead><tr><th>카테고리</th><th>판정</th><th class="num">수요 증가율</th><th class="num">실효 브랜드 (4주)</th><th class="num">95% 구간</th><th class="num">브랜드 언급</th></tr></thead>
+    <thead><tr><th>카테고리</th><th>판정</th><th class="num">수요 증가율</th><th class="num">실효 브랜드 (4주)</th><th class="num">95% 구간</th><th class="num">브랜드 언급</th><th>원본</th></tr></thead>
     <tbody>{feed.reports.map((r) => (
-      <tr><td><a href={`/category/${r.key}/`}>{r.name}</a></td><td><VerdictBadge verdict={r.verdict} /></td><td class="num">{signedPct(r.demand.metrics.growth8w)}</td><td class="num">{num(r.level.weighted.eff)}</td><td class="num">{num(r.level.weighted.ci?.[0])}~{num(r.level.weighted.ci?.[1])}</td><td class="num">{r.level.weighted.nMentions}</td></tr>
+      <tr><td><a href={`/category/${r.key}/`}>{r.name}</a></td><td><VerdictBadge verdict={r.verdict} /></td><td class="num">{signedPct(r.demand.metrics.growth8w)}</td><td class="num">{num(r.level.weighted.eff)}</td><td class="num">{num(r.level.weighted.ci?.[0])}~{num(r.level.weighted.ci?.[1])}</td><td class="num">{r.level.weighted.nMentions}</td><td><a href={genrankCategoryUrl(r.key)} aria-label={`GenRank.com의 ${r.name} 순위`}>GenRank.com</a></td></tr>
     ))}</tbody>
   </table></div>
   <p class="small muted">범례: {(["open", "closing", "cooling", "locked", "hold"] as Verdict[]).map((v) => <span class="leg"><span style={`color:${colorVar(v)}`}>{VERDICT_ICON[v]}</span> <VerdictBadge verdict={v} /></span>)}</p>

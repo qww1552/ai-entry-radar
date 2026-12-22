@@ -1,14 +1,14 @@
 ---
 /** 가로 막대 목록 (점유율 등). 값 텍스트는 막대 오른쪽에 텍스트 색으로. */
-interface Row { label: string; value: number; display: string; tip?: string; note?: string }
+interface Row { label: string; value: number; display: string; tip?: string; note?: string; href?: string; linkTitle?: string }
 interface Props { rows: Row[]; max?: number; ariaLabel: string }
 const { rows, max, ariaLabel } = Astro.props;
 const m = max ?? Math.max(...rows.map((r) => r.value), 1e-9);
 ---
 <ul class="bars" aria-label={ariaLabel}>
   {rows.map((r) => (
-    <li data-tip={r.tip} tabindex={r.tip ? 0 : undefined}>
-      <span class="label">{r.label}{r.note && <span class="note"> {r.note}</span>}</span>
+    <li data-tip={r.tip} tabindex={r.tip && !r.href ? 0 : undefined}>
+      <span class="label">{r.href ? <a href={r.href} title={r.linkTitle}>{r.label}</a> : r.label}{r.note && <span class="note"> {r.note}</span>}</span>
       <span class="track"><span class="fill" style={`width:${Math.max(1.5, (r.value / m) * 100)}%`}></span></span>
       <span class="val">{r.display}</span>
     </li>

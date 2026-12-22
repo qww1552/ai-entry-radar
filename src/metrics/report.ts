@@ -70,12 +70,36 @@ export interface CategoryReport {
     metrics: DemandMetrics;
     lastWeek: string | null;
   };
+  /** 브랜드 → 원본 GenRank 페이지. 브랜드 이름의 페이지가 없으면 가장 많이 언급된 제품 페이지 */
+  brandPages?: Record<string, { slug: string; name: string }>;
   brandSlotCounts: { weekStart: string; brand: string; slot: string; mentions: number; answers: number }[];
   history: HistoryPoint[];
   thresholds: ThresholdConfig;
 }
 
 const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+
+/**
+ * 브랜드마다 연결할 GenRank 엔티티 하나. 브랜드 이름인 엔티티 → 여러 카테고리에 나온 엔티티 → 언급이 많은 엔티티 순.
+ * (별칭에는 "맥북" 같은 제품군 이름도 있어, 여러 카테고리에 걸쳐 나온 쪽을 회사 페이지로 본다)
+ */
+export function brandPagesOf(answersByCategory: Iterable<Answer[]>): Map<string, { slug: string; name: string }> {
+  const seen = new Map<string, { brand: string; slug: string; name: string; isBrand: boolean; cats: number; n: number }>();
+  for (const answers of answersByCategory) {
+    const here = new Set<string>();
+    for (const a of answers) for (const e of a.entities) {
+      if (!e.slug || !e.brand) continue;
+      const cur = seen.get(e.id) ?? { brand: e.brand, slug: e.slug, name: e.name, isBrand: !!e.isBrand, cats: 0, n: 0 };
+      cur.n++;
+      if (!here.has(e.id)) { here.add(e.id); cur.cats++; }
+      seen.set(e.id, cur);
+    }
+  }
+  const out = new Map<string, { slug: string; name: string }>();
+  for (const e of [...seen.values()].sort((a, b) => Number(b.isBrand) - Number(a.isBrand) || Number(b.name === b.brand) - Number(a.name === a.brand) || b.cats - a.cats || b.n - a.n || (a.slug < b.slug ? -1 : 1)))
+    if (!out.has(e.brand)) out.set(e.brand, { slug: e.slug, name: e.name });
+  return out;
+}
 
 function byWeekMap(answers: Answer[]): Map<string, Answer[]> {
   const m = new Map<string, Answer[]>();

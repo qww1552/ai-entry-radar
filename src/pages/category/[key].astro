@@ -2,18 +2,26 @@
 import Base from "@/layouts/Base.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import LineChart from "@/components/LineChart.astro";
+import NextSteps from "@/components/NextSteps.astro";
 import BarList from "@/components/BarList.astro";
 import { loadFeed } from "@/data/load";
 import type { CategoryReport } from "@/metrics/report";
 import { VERDICT_LABEL } from "@/metrics/verdict";
+import { genrankCategoryUrl, genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank";
 import { num, pct, signedPct, shortWeek, CITATION_LABEL, MATCH_LABEL } from "@/lib/format";
 
 export async function getStaticPaths() {
   const feed = await loadFeed();
-  return feed.reports.map((r) => ({ params: { key: r.key }, props: { r } }));
+  return feed.reports.map((r) => ({ params: { key: r.key }, props: { r, all: feed.reports } }));
 }
-interface Props { r: CategoryReport }
-const { r } = Astro.props;
+interface Props { r: CategoryReport; all: CategoryReport[] }
+const { r, all } = Astro.props;
+const sourceUrl = genrankCategoryUrl(r.key);
+/** 브랜드 이름에 붙일 GenRank.com 원본 페이지 (브랜드 페이지가 없으면 대표 제품 페이지라, 이름을 title 로 알린다) */
+const brandLink = (brand: string | null) => {
+  const p = brand ? r.brandPages?.[brand] : undefined;
+  return p ? { href: genrankEntityUrl(p.slug), title: `GenRank.com의 ${p.name} 페이지` } : null;
+};
 const th = r.thresholds;
 const lw = r.level.weighted, lu = r.level.unweighted;
 const tw = r.trend.weighted;
@@ -39,7 +47,7 @@ const history = r.history.filter((h) => h.verdict);
 const f4 = (v: number | null) => (v === null ? "–" : `${v >= 0 ? "+" : ""}${v.toFixed(4)}`);
 const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${f4(tw.ciLow)}~${f4(tw.ciHigh)}]`;
 ---
-<Base title={`${r.name} 판정`} asOfWeek={r.asOfWeek} description={`${r.name}: ${r.verdictLabel}. ${r.verdictLine}`}>
+<Base title={`${r.name} 판정`} asOfWeek={r.asOfWeek} description={`${r.name}: ${r.verdictLabel}. ${r.verdictLine}`} image={r.key}>
   <p class="small crumbs"><a href="/">판정 피드</a> / {r.name}</p>
   <header class="head">
     <h1>{r.name}</h1>
@@ -56,7 +64,10 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
     <h2>근거</h2>
     <ol>{r.reasons.map((x) => <li>{x}</li>)}</ol>
     <p class="small muted">→ AI에게 이 상품을 물어보는 소비자는 {r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "여러 브랜드"}를 접하게 될 가능성이 높습니다. (AI 노출 ≠ 판매·품질 순위 · 출처: GenRank.com, 네이버 데이터랩)</p>
+    <p class="small"><a href={sourceUrl}>GenRank.com에서 {r.name} 원본 순위 보기</a> ({r.asOfWeek} 주 측정 기준으로 계산)</p>
   </section>
+
+  <NextSteps report={r} all={all} />
 
   <section>
     <h2>판정에 쓴 수치</h2>
@@ -93,11 +104,11 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
   <section class="two">
     <div>
       <h2>최근 4주 AI가 언급한 브랜드</h2>
-      <BarList ariaLabel="브랜드별 언급 점유율" rows={r.topBrands.slice(0, 12).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1), tip: `${b.brand}\n언급된 답변 ${b.answers}건 / ${lu.nAnswers}건\n점유율 ${pct(b.share, 1)} (가중 ${pct(b.weightedShare, 1)})` }))} />
-      <p class="small muted">점유율 = 그 브랜드가 언급된 답변 수 / 모든 브랜드 언급 합계 (한 답변에서 같은 브랜드는 1회). 제품명은 브랜드로 묶었습니다.</p>
+      <BarList ariaLabel="브랜드별 언급 점유율" rows={r.topBrands.slice(0, 12).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1), href: brandLink(b.brand)?.href, linkTitle: brandLink(b.brand)?.title, tip: `${b.brand}\n언급된 답변 ${b.answers}건 / ${lu.nAnswers}건\n점유율 ${pct(b.share, 1)} (가중 ${pct(b.weightedShare, 1)})` }))} />
+      <p class="small muted">점유율 = 그 브랜드가 언급된 답변 수 / 모든 브랜드 언급 합계 (한 답변에서 같은 브랜드는 1회). 제품명은 브랜드로 묶었습니다. 이름을 누르면 GenRank.com 원본 페이지로 갑니다.</p>
     </div>
     <div>
-      <h2>AI가 근거로 삼은 출처 유형</h2>
+      <h2 id="sources">AI가 근거로 삼은 출처 유형</h2>
       {r.citationMix.length ? <BarList ariaLabel="인용 출처 유형 비중" rows={r.citationMix.slice(0, 9).map((c) => ({ label: CITATION_LABEL[c.type] ?? c.type, value: c.share, display: pct(c.share), tip: `${CITATION_LABEL[c.type] ?? c.type}: 인용 ${c.count}건` }))} /> : <p class="muted">인용 데이터가 없습니다.</p>}
       <p class="small muted">진입 경로: AI 답변에 이름이 오르려면 어떤 채널에 언급이 쌓여야 하는지 보여줍니다 (최근 4주 인용 {r.citationMix.reduce((a, c) => a + c.count, 0)}건, GenRank 출처 분류).</p>
     </div>
@@ -109,20 +120,20 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
       <thead><tr><th>브랜드</th>{slotsWithData.map((s) => <th class="num">{s.label}<br /><span class="small muted">답변 {s.answers}</span></th>)}<th class="num">합계</th></tr></thead>
       <tbody>
         {r.matrix.rows.map((row) => (
-          <tr><td>{row.brand}</td>{slotsWithData.map((s) => { const v = row.cells[s.slot] ?? 0; return <td class="num cell" style={`--a:${(v / maxCell).toFixed(3)}`} data-tip={`${row.brand} × ${s.label}: ${v}/${s.answers} 답변`}>{v}</td>; })}<td class="num"><strong>{row.total}</strong></td></tr>
+          <tr><td>{brandLink(row.brand) ? <a {...brandLink(row.brand)}>{row.brand}</a> : row.brand}</td>{slotsWithData.map((s) => { const v = row.cells[s.slot] ?? 0; return <td class="num cell" style={`--a:${(v / maxCell).toFixed(3)}`} data-tip={`${row.brand} × ${s.label}: ${v}/${s.answers} 답변`}>{v}</td>; })}<td class="num"><strong>{row.total}</strong></td></tr>
         ))}
       </tbody>
     </table></div>
-    <p class="small muted">칸의 숫자 = 그 서비스의 답변 중 브랜드가 언급된 답변 수 (원시 건수). 서비스마다 다른 브랜드를 말한다면 AI 채널 안에서도 진입로가 여럿이라는 뜻입니다.</p>
+    <p class="small muted">칸의 숫자 = 그 서비스의 답변 중 브랜드가 언급된 답변 수 (원시 건수). 서비스마다 다른 브랜드를 말한다면 AI 채널 안에서도 진입로가 여럿이라는 뜻입니다. {shortWeek(lw.weeks[0] ?? r.asOfWeek)}~{shortWeek(r.asOfWeek)} 주 측정, 원본: <a href={sourceUrl}>GenRank.com {r.name}</a></p>
   </section>
 
   <section>
     <h2>열린 질문</h2>
-    <p class="small muted">카테고리 전체가 집중돼 있어도, 특정 조건의 질문에서는 답이 넓게 퍼져 있을 수 있습니다 (우회 진입로). 질문별 최근 4주 실효 브랜드 수 순.</p>
+    <p class="small muted">카테고리 전체가 집중돼 있어도, 특정 조건의 질문에서는 답이 넓게 퍼져 있을 수 있습니다 (우회 진입로). 질문별 최근 4주 실효 브랜드 수 순. 질문을 누르면 GenRank.com 원본 답변으로 갑니다.</p>
     <div class="table-wrap"><table>
       <thead class="hide-sm"><tr><th>GenRank 질문</th><th class="num">실효 브랜드</th><th>가장 많이 언급</th><th class="num">답변</th></tr></thead>
       <tbody>{r.openQuestions.map((q) => (
-        <tr class:list={{ open: (q.eff ?? 0) > (lw.eff ?? Infinity) }}><td>{q.text}{q.status === "retired" && <span class="small muted"> (은퇴한 질문)</span>}</td><td class="num">{num(q.eff)}</td><td>{q.topBrand ?? "–"} <span class="small muted">{pct(q.topShare)}</span></td><td class="num">{q.answers}</td></tr>
+        <tr class:list={{ open: (q.eff ?? 0) > (lw.eff ?? Infinity) }}><td><a href={genrankQuestionUrl(q.slug)}>{q.text}</a>{q.status === "retired" && <span class="small muted"> (은퇴한 질문)</span>}</td><td class="num">{num(q.eff)}</td><td>{brandLink(q.topBrand) ? <a {...brandLink(q.topBrand)}>{q.topBrand}</a> : q.topBrand ?? "–"} <span class="small muted">{pct(q.topShare)}</span></td><td class="num">{q.answers}</td></tr>
       ))}</tbody>
     </table></div>
   </section>
@@ -131,7 +142,7 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
     <h2>최근 새로 등장한 브랜드</h2>
     {r.newEntrants.length === 0 ? <p class="muted">최근 4주에 처음 등장해 3개 이상 답변에서 언급된 브랜드가 없습니다.</p> : (
       <ul class="entrants">{r.newEntrants.map((e) => (
-        <li><strong>{e.brand}</strong> <span class="small muted">첫 언급 {e.firstWeek} 주 · 최근 4주 답변 {e.answers4w}건</span><br /><span class="small">함께 인용된 출처: {e.citationTypes.slice(0, 3).map((c) => `${CITATION_LABEL[c.type] ?? c.type} ${c.count}`).join(", ") || "없음"}</span></li>
+        <li><strong>{brandLink(e.brand) ? <a {...brandLink(e.brand)}>{e.brand}</a> : e.brand}</strong> <span class="small muted">첫 언급 {e.firstWeek} 주 · 최근 4주 답변 {e.answers4w}건</span><br /><span class="small">함께 인용된 출처: {e.citationTypes.slice(0, 3).map((c) => `${CITATION_LABEL[c.type] ?? c.type} ${c.count}`).join(", ") || "없음"}</span></li>
       ))}</ul>
     )}
     <p class="small muted">질문 구성이 바뀐 주에는 새 질문 때문에 새 브랜드가 나타날 수 있습니다.</p>
