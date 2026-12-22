@@ -1,5 +1,5 @@
 /**
- * Cloudflare D1 / R2 접근. 인증은 wrangler 가 맡는다 (처음 한 번 `npx wrangler login`). 키를 코드나 .env 에 두지 않는다.
+ * Cloudflare D1 / R2 / KV 접근. 인증은 wrangler 가 맡는다 (처음 한 번 `npx wrangler login`). 키를 코드나 .env 에 두지 않는다.
  * D1_TARGET=local 이면 로컬 시뮬레이터(.wrangler/state)에 쓴다 (테스트용). 기본은 remote.
  */
 import { spawnSync } from "node:child_process";
@@ -36,6 +36,14 @@ export function r2Put(key: string, file: string) {
 
 export function r2Get(key: string, file: string) {
   wrangler(["r2", "object", "get", `${R2_BUCKET}/${key}`, "--file", file, target()]);
+}
+
+export function kvPut(key: string, file: string) {
+  wrangler(["kv", "key", "put", key, "--path", file, "--binding", "FEED", target()]);
+}
+
+export function kvGet(key: string): string {
+  return wrangler(["kv", "key", "get", key, "--text", "--binding", "FEED", target()], { capture: true });
 }
 
 /** SQL 리터럴 (D1/SQLite) */

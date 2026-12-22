@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "tsx src/batch/prebuild.ts",
     "build": "astro build",
     "preview": "astro preview",
     "typecheck": "astro check && tsc --noEmit",
@@ -17,7 +18,7 @@
     "deploy": "wrangler deploy",
     "prepare": "git config core.hooksPath .githooks || true",
     "check:secrets": "node scripts/check-secrets.mjs --all",
-    "weekly": "npm run db:migrate && npm run batch:weekly && npm run build && npm run deploy",
+    "weekly": "git checkout -- data/entity_brand_map.csv && git pull --ff-only origin main && npm install && npm run db:migrate && npm run batch:weekly && npm run build && npm run deploy",
     "batch": "tsx src/batch/run.ts",
     "db:generate": "drizzle-kit generate",
     "cf:setup": "wrangler d1 create ai-entry-radar && wrangler r2 bucket create ai-entry-radar-raw"
