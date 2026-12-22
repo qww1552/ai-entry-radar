@@ -1,6 +1,9 @@
 /**
  * 빌드 결과에 실제로 나온 글자만 담은 글꼴을 굵기마다 한 파일로 만든다.
- * 한글 글꼴을 글자 묶음 수십 개로 나눠 받으면, 화면을 옮길 때마다 글꼴이 조각조각 바뀌어 글이 위아래로 흔들린다.
+ * 글꼴이 늦게 오면 시스템 글꼴로 먼저 그렸다가 바뀌면서 글이 위아래로 흔들린다. 그래서
+ * - 처음 들어왔을 때 글꼴을 가장 먼저 받고, 다 준비된 뒤에 첫 화면을 보인다
+ * - 오래 캐시하므로(public/_headers) 다음 화면부터는 받을 것이 없다
+ * - WAIT_MS 안에 못 받으면 이 화면은 시스템 글꼴로 끝까지 보이고, 도중에 바꾸지 않는다
  */
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
@@ -10,11 +13,8 @@ import type { AstroIntegration } from "astro";
 import subsetFont from "subset-font";
 
 const WEIGHTS = [{ weight: 400, file: "IBMPlexSansKR-Regular.ttf" }, { weight: 600, file: "IBMPlexSansKR-SemiBold.ttf" }];
-/** 글꼴이 늦게 와도 줄 높이가 같도록, 대신 쓰는 시스템 글꼴의 위아래 크기를 IBM Plex Sans KR 에 맞춘다 */
-const FALLBACK = [
-  { weight: 400, local: ["Malgun Gothic", "MalgunGothic", "Apple SD Gothic Neo", "AppleSDGothicNeo-Regular", "Noto Sans CJK KR", "Noto Sans KR"] },
-  { weight: 600, local: ["Malgun Gothic Bold", "MalgunGothicBold", "AppleSDGothicNeo-SemiBold", "Noto Sans CJK KR Bold", "Noto Sans KR Bold"] },
-].map(({ weight, local }) => `@font-face{font-family:"Plex Fallback";font-weight:${weight};src:${local.map((n) => `local("${n}")`).join(",")};ascent-override:108.5%;descent-override:41.5%;line-gap-override:0%}`).join("");
+const WAIT_MS = 1200;
+const READY = `(()=>{const c=document.documentElement.classList;let d=0;const show=(ok)=>{if(d++)return;if(!ok)c.add("system-font");c.remove("font-wait")};c.add("font-wait");Promise.all([${WEIGHTS.map((w) => `document.fonts.load('${w.weight} 16px "IBM Plex Sans KR"')`).join(",")}]).then(()=>show(1),()=>show(0));setTimeout(show,${WAIT_MS},0)})()`;
 
 export function usedChars(html: string[]): string {
   const set = new Set<string>();
@@ -44,7 +44,8 @@ export default function webfont(): AstroIntegration {
           return { weight, url };
         }));
         const head = fonts.map((f) => `<link rel="preload" href="${f.url}" as="font" type="font/woff2" crossorigin>`).join("")
-          + `<style>${fonts.map((f) => `@font-face{font-family:"IBM Plex Sans KR";font-weight:${f.weight};font-display:swap;src:url(${f.url}) format("woff2")}`).join("")}${FALLBACK}</style>`;
+          + `<style>${fonts.map((f) => `@font-face{font-family:"IBM Plex Sans KR";font-weight:${f.weight};font-display:swap;src:url(${f.url}) format("woff2")}`).join("")}.font-wait body{visibility:hidden}</style>`
+          + `<script>${READY}</script>`;
         await Promise.all(pages.map((p, i) => writeFile(p, html[i].replace(/<meta charset="utf-8"\s*\/?>/, (m) => m + head))));
       },
     },
