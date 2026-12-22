@@ -16,6 +16,16 @@ export interface CategoryMap {
   note: string;
 }
 
+/** 카테고리 안의 세부 품목 (data/sub_items.csv). 수요만 따로 재고, 판정은 내리지 않는다. */
+export interface SubItem { genrankKey: string; label: string; naverCid: string; keyword: string; questionSlugs: string[] }
+
+export function loadSubItems(file = path.resolve("data/sub_items.csv")): SubItem[] {
+  return parseCsv(readFileSync(file, "utf8")).map((r) => ({
+    genrankKey: r.genrank_key, label: r.label, naverCid: r.naver_cid, keyword: r.naver_keyword,
+    questionSlugs: r.question_slugs.split(";").map((s) => s.trim()).filter(Boolean),
+  }));
+}
+
 export function loadMapping(file = path.resolve("data/category_mapping.csv")): CategoryMap[] {
   return parseCsv(readFileSync(file, "utf8")).map((r) => ({
     genrankKey: r.genrank_key,

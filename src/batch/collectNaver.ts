@@ -8,7 +8,7 @@
  * - 네이버 주간은 월요일 시작이다. 월요일~일요일로 맞춰 요청해 마지막 주가 잘리지 않게 한다.
  */
 import { randomUUID } from "node:crypto";
-import type { CategoryMap } from "@/lib/mapping";
+import { loadSubItems, type CategoryMap, type SubItem } from "@/lib/mapping";
 import { requireEnv } from "@/lib/env";
 import { addDays } from "@/lib/weeks";
 import { getCached, putCached, type RawRecord } from "./rawCache";
@@ -46,6 +46,20 @@ export function demandRequest(m: CategoryMap, endMonday: string) {
   };
 }
 
+/** 세부 품목 요청: 카테고리마다 하나 (키워드 최대 5개, 같은 요청이라 품목끼리 크기를 견줄 수 있다) */
+export function subItemRequest(items: SubItem[], endMonday: string) {
+  if (items.length > 5) throw new Error(`${items[0].genrankKey}: 세부 품목은 요청 하나에 5개까지입니다`);
+  if (new Set(items.map((i) => i.naverCid)).size !== 1) throw new Error(`${items[0].genrankKey}: 세부 품목의 네이버 분야는 하나여야 합니다`);
+  return {
+    endpoint: "/shopping/v1/category/keywords",
+    body: {
+      startDate: addDays(endMonday, -7 * (DEMAND_HISTORY_WEEKS - 1)), endDate: addDays(endMonday, 6), timeUnit: "week",
+      category: items[0].naverCid,
+      keyword: items.map((i) => ({ name: i.label, param: [i.keyword] })),
+    },
+  };
+}
+
 async function post(endpoint: string, body: unknown): Promise<{ status: number; json: any }> {
   for (let attempt = 0; attempt < 4; attempt++) {
     const res = await fetch(`${BASE}${endpoint}`, {
@@ -73,14 +87,24 @@ export async function collectNaver(mapping: CategoryMap[], _targetWeek: string, 
   const log = opts.log ?? console.log;
   const endMonday = opts.endMonday ?? lastCompleteNaverMonday();
   let calls = 0;
-  for (const m of mapping) {
-    const req = demandRequest(m, endMonday);
-    const params = { genrankKey: m.genrankKey, ...req.body };
+  const subItems = loadSubItems();
+  const requests = mapping.flatMap((m) => {
+    const main = demandRequest(m, endMonday);
+    const items = subItems.filter((s) => s.genrankKey === m.genrankKey);
+    const out = [{ name: m.genrankKey, endpoint: main.endpoint, body: main.body as object, params: { genrankKey: m.genrankKey, ...main.body } as Record<string, unknown> }];
+    if (items.length) {
+      const sub = subItemRequest(items, endMonday);
+      out.push({ name: `${m.genrankKey} 세부 품목`, ...sub, params: { subItemsOf: m.genrankKey, ...sub.body } });
+    }
+    return out;
+  });
+  for (const req of requests) {
+    const { params } = req;
     if (await getCached("naver", req.endpoint, params)) continue;
     const { status, json } = await post(req.endpoint, req.body);
     calls++;
     if (status !== 200) {
-      log(`  네이버 ${m.genrankKey}: ${status} ${JSON.stringify(json).slice(0, 200)}`);
+      log(`  네이버 ${req.name}: ${status} ${JSON.stringify(json).slice(0, 200)}`);
       continue; // 오류 응답은 캐시하지 않는다 (다음 실행에서 다시 시도)
     }
     const rec: RawRecord = {

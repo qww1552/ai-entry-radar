@@ -3,14 +3,14 @@
 import type { CategoryReport } from "@/metrics/report";
 import { compareCategories, mainChannels, pickableQuestions, researchMemo, watchConditions } from "@/metrics/nextSteps";
 import { genrankQuestionUrl } from "@/lib/genrank";
-import { num, pct, signedPct } from "@/lib/format";
+import { pct, signedPct } from "@/lib/format";
 interface Props { report: CategoryReport; all: CategoryReport[] }
 const { report: r, all } = Astro.props;
 const pageUrl = new URL(`/category/${r.key}/`, Astro.site).href;
 const naver = (q: string) => `https://search.naver.com/search.naver?query=${encodeURIComponent(q)}`;
 const options = pickableQuestions(r).map((q) => ({
   text: q.text,
-  detail: `실효 브랜드 ${num(q.eff)}개 · 가장 많이 언급된 브랜드 ${q.topBrand ?? "없음"} (${pct(q.topShare)}) · 최근 4주 답변 ${q.answers}건`,
+  detail: `약 ${Math.round(q.eff!)}개 브랜드가 나와요.${q.topBrand ? ` 1위는 ${q.topBrand} (답변 ${q.answers}건 기준)` : ""}`,
   genrank: genrankQuestionUrl(q.slug), naver: naver(q.text), memo: researchMemo(r, q, pageUrl),
 }));
 const first = options[0];
@@ -18,82 +18,89 @@ const memo = first?.memo ?? researchMemo(r, undefined, pageUrl);
 const channels = mainChannels(r);
 const compare = compareCategories(r, all);
 ---
-<section class="next" id="next" data-options={JSON.stringify(options)}>
-  <h2>이어서 할 일</h2>
-  <ol>
+<section class="next" id="next" data-options={JSON.stringify(options.map(({ text, genrank, naver, memo }) => ({ text, genrank, naver, memo })))}>
+  <div class="cols">
     {first && (
-      <li>
-        <h3><label for="next-q">살펴볼 질문을 고르세요</label></h3>
-        <p class="small muted">AI 답이 여러 브랜드로 넓게 퍼진 질문부터 나옵니다.</p>
-        <select id="next-q">{options.map((o, i) => <option value={i}>{o.text}</option>)}</select>
-        <p class="small" data-detail aria-live="polite">{first.detail}</p>
+      <div class="ask">
+        <h2>이 질문부터 살펴보세요</h2>
+        <p class="sub">AI 답이 여러 브랜드로 넓게 갈리는 질문부터 보여드려요.</p>
+        <div class="qs" role="radiogroup" aria-label="살펴볼 질문">
+          {options.map((o, i) => <label><input type="radio" name="next-q" value={i} checked={i === 0} /><span>{o.text}<small>{o.detail}</small></span></label>)}
+        </div>
         <p class="actions">
-          <a data-genrank href={first.genrank}>AI 답변 원문 보기 (GenRank.com)</a>
-          <a data-naver href={first.naver}>네이버에서 검색</a>
-          <button type="button" data-copy="question">질문 복사해 AI에 묻기</button>
+          <button type="button" class="btn" data-copy="question">질문 복사하기</button>
+          <a data-genrank href={first.genrank}>AI 답변 원문 (GenRank.com)</a>
+          <a data-naver href={first.naver}>네이버 검색</a>
         </p>
-      </li>
+      </div>
     )}
-    {channels.length > 0 && (
-      <li>
-        <h3>AI가 근거로 쓰는 채널을 확인하세요</h3>
-        <p>이 카테고리 답변은 {channels.map((c) => `${c.label}(${pct(c.share)})`).join(", ")}을 많이 인용했습니다. 우리 브랜드를 다룬 글이 이곳에 있는지 찾아보세요. <a href="#sources">출처 유형 전체</a></p>
-      </li>
-    )}
-    <li>
-      <h3>다음 측정에서 이것을 보세요</h3>
-      <ul>{watchConditions(r).map((w) => <li>{w}</li>)}</ul>
-      {compare.length > 0 && <p>함께 견줄 카테고리: {compare.map((c, i) => <>{i > 0 && ", "}<a href={`/category/${c.key}/`}>{c.name}</a> (쇼핑 클릭 {signedPct(c.demand.metrics.growth8w)})</>)}</p>}
-    </li>
-    <li>
-      <h3>조사 메모를 기획 문서로 옮기세요</h3>
-      <textarea readonly rows="9" aria-label="조사 메모" data-memo>{memo}</textarea>
-      <p class="actions"><button type="button" class="primary" data-copy="memo">메모 복사</button> <span class="small" role="status" data-status></span></p>
-    </li>
-  </ol>
+    <div class="watch">
+      <h2>다음 측정에서 볼 것</h2>
+      <p class="sub">이 조건이 바뀌면 판정도 바뀔 수 있어요.</p>
+      <ul>
+        {watchConditions(r).map((w) => <li>{w}</li>)}
+        {channels.length > 0 && <li>{channels.map((c) => c.label).join("과 ")}에 우리 브랜드 글이 있는지 <small>AI가 근거로 든 출처: {channels.map((c) => `${c.label} ${pct(c.share)}`).join(", ")}. <a href="#sources">전체 보기</a></small></li>}
+      </ul>
+      {compare.length > 0 && <p class="small muted">함께 견줄 곳: {compare.map((c, i) => <>{i > 0 && ", "}<a href={`/category/${c.key}/`}>{c.name}</a> (쇼핑 클릭 {signedPct(c.demand.metrics.growth8w, 1)})</>)}</p>}
+    </div>
+  </div>
+  <div class="memo">
+    <div><h3>조사 메모</h3><p>기획 문서에 바로 붙여 넣을 수 있게 정리했어요. 고른 질문이 함께 들어가요.</p>
+      <button type="button" class="btn line" data-copy="memo">메모 복사하기</button> <span class="small" role="status" data-status></span></div>
+    <textarea readonly rows="9" aria-label="조사 메모" data-memo>{memo}</textarea>
+  </div>
 </section>
 <script>
   const root = document.querySelector<HTMLElement>("#next");
   if (root) {
-    const options = JSON.parse(root.dataset.options!) as { text: string; detail: string; genrank: string; naver: string; memo: string }[];
+    const options = JSON.parse(root.dataset.options!) as { text: string; genrank: string; naver: string; memo: string }[];
     const $ = <T extends Element>(s: string) => root.querySelector<T>(s);
-    const select = $<HTMLSelectElement>("select"), memo = $<HTMLTextAreaElement>("[data-memo]")!, status = $<HTMLElement>("[data-status]")!;
+    const memo = $<HTMLTextAreaElement>("[data-memo]")!, status = $<HTMLElement>("[data-status]")!;
+    const current = () => options[Number($<HTMLInputElement>("input:checked")!.value)];
     const apply = () => {
-      const o = options[Number(select!.value)];
-      $("[data-detail]")!.textContent = o.detail;
+      const o = current();
       $<HTMLAnchorElement>("[data-genrank]")!.href = o.genrank;
       $<HTMLAnchorElement>("[data-naver]")!.href = o.naver;
       memo.value = o.memo;
       status.textContent = "";
     };
-    select?.addEventListener("change", apply);
-    if (select) apply(); // 뒤로 가기로 돌아오면 브라우저가 남겨 둔 선택에 맞춘다
+    root.querySelectorAll("input").forEach((i) => i.addEventListener("change", apply));
+    if (options.length) apply(); // 뒤로 가기로 돌아오면 브라우저가 남겨 둔 선택에 맞춘다
     root.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((b) => {
       const label = b.textContent;
       b.addEventListener("click", async () => {
         const isMemo = b.dataset.copy === "memo";
         try {
-          await navigator.clipboard.writeText(isMemo ? memo.value : options[Number(select!.value)].text);
-          b.textContent = "복사했습니다";
+          await navigator.clipboard.writeText(isMemo ? memo.value : current().text);
+          b.textContent = "복사했어요";
           setTimeout(() => (b.textContent = label), 2000);
         } catch {
           memo.focus(); memo.select();
-          status.textContent = "복사가 막혀 있습니다. 메모를 직접 선택해 복사해 주세요.";
+          status.textContent = "복사가 막혀 있어요. 메모를 직접 선택해 복사해 주세요.";
         }
       });
     });
   }
 </script>
 <style>
-  ol { padding-left: 1.3rem; margin: 0; }
-  ol > li { margin: 0 0 18px; }
-  ol > li::marker { font-weight: 700; }
-  h3 { margin: 0 0 2px; }
-  ul { padding-left: 1.1rem; margin: 4px 0; }
-  select { font: inherit; width: 100%; max-width: 560px; padding: 9px 10px; margin: 6px 0 2px; color: var(--text); background: var(--surface); border: 1px solid var(--text-3); border-radius: 6px; }
-  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
-  .actions a { padding: 6px 0; }
-  button { font: inherit; font-size: .92rem; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--text-3); background: var(--surface); color: var(--text); cursor: pointer; }
-  button.primary { background: var(--text); color: var(--bg); border-color: var(--text); }
-  textarea { font: inherit; font-size: .85rem; line-height: 1.55; width: 100%; max-width: 760px; padding: 10px 12px; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; resize: vertical; margin-top: 6px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 0 48px; }
+  .ask { flex: 1.2 1 440px; min-width: 0; }
+  .watch { flex: 1 1 340px; min-width: 0; }
+  .qs { display: flex; flex-direction: column; gap: 8px; }
+  label { display: block; cursor: pointer; }
+  input { position: absolute; opacity: 0; }
+  label span { display: block; padding: 12px 16px; border: 1.5px solid var(--edge); border-radius: 10px; font-weight: 600; }
+  label:hover span { border-color: var(--primary); }
+  input:checked + span { background: var(--pick); border-color: var(--primary); }
+  input:focus-visible + span { outline: 3px solid #1D9E74; outline-offset: 2px; }
+  small { display: block; font-size: 14px; font-weight: 400; color: var(--sub); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin: 16px 0 0; }
+  .actions a { padding: 12px 0; font-weight: 600; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 16px 0; border-top: 1px solid var(--line); font-weight: 600; }
+  .memo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 16px 32px; margin-top: 40px; padding: 26px; border-radius: 14px; background: var(--soft); }
+  .memo h3 { margin: 0; font-size: 20px; }
+  .memo p { margin: 6px 0 16px; color: var(--sub); }
+  textarea { width: 100%; padding: 14px 16px; border: 1px solid var(--edge); border-radius: 10px; background: #fff; color: var(--ink); font: inherit; font-size: 14px; line-height: 1.6; resize: vertical; }
+  @media (max-width: 720px) { .ask, .watch { flex-basis: 100%; } .memo { grid-template-columns: minmax(0, 1fr); padding: 20px; } }
 </style>

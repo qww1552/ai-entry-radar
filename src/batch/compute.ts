@@ -7,7 +7,7 @@
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { loadMapping } from "@/lib/mapping";
+import { loadMapping, loadSubItems } from "@/lib/mapping";
 import { toCsv } from "@/lib/csv";
 import { FIRST_WEEKLY_WEEK, weeksBetween } from "@/lib/weeks";
 import { loadThresholds } from "@/lib/thresholds";
@@ -46,10 +46,14 @@ export async function computeAll(log: (m: string) => void = console.log): Promis
   // 1. 작은 응답: 패널, 측정 상태, 카테고리별 질문 목록, 네이버
   let models: RawRecord | undefined, runs: RawRecord | undefined;
   const questionLists = new Map<string, RawRecord>();
-  const naverOf = new Map<string, RawRecord>();
+  const naverOf = new Map<string, RawRecord>(), subNaverOf = new Map<string, RawRecord>();
   for await (const { rec } of allCached((src, dir) => src === "naver" || dir === "models" || dir === "runs" || qDirs.has(dir))) {
     if (rec.httpStatus !== 200) continue;
-    if (rec.source === "naver") { const k = String(rec.params.genrankKey); naverOf.set(k, newer(naverOf.get(k), rec)); }
+    if (rec.source === "naver") {
+      const sub = rec.params.subItemsOf !== undefined;
+      const k = String(sub ? rec.params.subItemsOf : rec.params.genrankKey), into = sub ? subNaverOf : naverOf;
+      into.set(k, newer(into.get(k), rec));
+    }
     else if (rec.endpoint === "/models") models = newer(models, rec);
     else if (rec.endpoint === "/runs") runs = newer(runs, rec);
     else questionLists.set(rec.endpoint, newer(questionLists.get(rec.endpoint), rec));
@@ -101,11 +105,12 @@ export async function computeAll(log: (m: string) => void = console.log): Promis
 
   // 3. 카테고리별 보고서
   const reports: CategoryReport[] = [];
+  const subItems = loadSubItems();
+  const naverInput = (r: RawRecord | undefined) => (r ? { endpoint: r.endpoint, params: r.params, body: r.body, requestGroupId: r.requestGroupId ?? null } : null);
   for (const m of mapping) {
-    const nv = naverOf.get(m.genrankKey);
     const rep = buildReport({
       mapping: m, weeks, versionOf, answers: answersOf.get(m.genrankKey)!, questions: questionsOf.get(m.genrankKey)!,
-      naver: nv ? { endpoint: nv.endpoint, params: nv.params, body: nv.body, requestGroupId: nv.requestGroupId ?? null } : null,
+      naver: naverInput(naverOf.get(m.genrankKey)), subNaver: naverInput(subNaverOf.get(m.genrankKey)), subItems: subItems.filter((s) => s.genrankKey === m.genrankKey),
       failedWeeks,
     }, th);
     reports.push(rep);
@@ -115,7 +120,7 @@ export async function computeAll(log: (m: string) => void = console.log): Promis
   // 화면에 나오는 브랜드만 원본 GenRank 페이지를 붙인다
   const pages = brandPagesOf(answersOf.values());
   for (const r of reports) {
-    const shown = [...r.topBrands, ...r.matrix.rows, ...r.newEntrants].map((b) => b.brand).concat(r.openQuestions.flatMap((q) => q.topBrand ?? []));
+    const shown = [...r.topBrands, ...r.matrix.rows, ...r.newEntrants].map((b) => b.brand).concat(r.openQuestions.flatMap((q) => q.topBrand ?? []), r.subItems.flatMap((s) => s.topBrand ?? []));
     r.brandPages = Object.fromEntries([...new Set(shown)].flatMap((b) => (pages.has(b) ? [[b, pages.get(b)!]] : [])));
   }
 

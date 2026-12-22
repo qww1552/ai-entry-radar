@@ -15,11 +15,12 @@ const m = max ?? Math.max(...rows.map((r) => r.value), 1e-9);
   ))}
 </ul>
 <style>
-  .bars { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-  li { display: grid; grid-template-columns: minmax(90px, 32%) 1fr auto; align-items: center; gap: 10px; font-size: .9rem; }
-  .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .note { color: var(--text-3); font-size: .8rem; }
-  .track { height: 12px; background: var(--grid); border-radius: 4px; overflow: hidden; }
-  .fill { display: block; height: 100%; background: var(--accent); border-radius: 0 4px 4px 0; }
-  .val { font-variant-numeric: tabular-nums; color: var(--text-2); min-width: 3.5em; text-align: right; }
+  .bars { list-style: none; padding: 0; margin: 0; }
+  li { display: grid; grid-template-columns: minmax(84px, 30%) 1fr auto; align-items: center; gap: 12px; padding: 7px 0; }
+  .label { font-weight: 600; font-size: 15px; }
+  .label a { color: var(--ink); }
+  .note { color: var(--sub); font-size: 14px; }
+  .track { height: 14px; }
+  .fill { display: block; height: 100%; background: var(--primary); border-radius: 4px; }
+  .val { min-width: 3.4em; text-align: right; font-size: 15px; }
 </style>

@@ -1,89 +1,215 @@
 ---
 import Base from "@/layouts/Base.astro";
+import Gauge from "@/components/Gauge.astro";
+import OpportunityMap from "@/components/OpportunityMap.astro";
+import Spark from "@/components/Spark.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
-import { VERDICT_LABEL, type Verdict } from "@/metrics/verdict";
+import { VERDICT_LABEL } from "@/metrics/verdict";
 import { genrankCategoryUrl } from "@/lib/genrank";
-import { num, signedPct, shortWeek, MATCH_LABEL } from "@/lib/format";
+import { num, signedPct } from "@/lib/format";
+import { brandGate, byDistance, demandGate, homeHeadline, shortName, VERDICTS } from "@/lib/view";
 const feed = await loadFeed();
-const count = (v: Verdict) => feed.reports.filter((r) => r.verdict === v).length;
-const changed = feed.reports.filter((r) => r.previousVerdict && r.previousVerdict !== r.verdict);
-const summary: Verdict[] = ["open", "closing", "cooling", "locked", "hold"];
+const list = byDistance(feed.reports);
+const near = list[0];
+const head = homeHeadline(list);
+const FIRST = 10;
+const changed = list.filter((r) => r.previousVerdict && r.previousVerdict !== r.verdict);
+const filters = [{ id: "all", label: "전체", n: list.length }, ...VERDICTS.map((v) => ({ id: v, label: VERDICT_LABEL[v], n: list.filter((r) => r.verdict === v).length }))];
+const onEdge = list.filter((r) => r.verdict === "hold" && r.demand.metrics.growth8w !== null && r.level.weighted.eff !== null);
+const brandMax = Math.max(60, ...list.map((r) => r.level.weighted.ci?.[1] ?? 0)) + 2;
 ---
 <Base title="이번 주 판정" asOfWeek={feed.asOfWeek}>
-  <section class="hero">
-    <h1>이 카테고리, AI 채널의 브랜드 구도는 아직 열려 있을까?</h1>
-    <p class="muted">네이버 쇼핑 수요가 늘어나는 상품 카테고리에서, AI 서비스 6곳(ChatGPT, Claude, Gemini, Google AI 개요, 네이버 AI 브리핑·AI 탭)이 어떤 브랜드를 답하는지와 그 구도가 여러 브랜드로 퍼져 있는지, 소수에 모여 있는지를 매주 판정합니다. 판정은 순위표가 아니라 근거와 함께 보여주며, 데이터가 부족하면 판정하지 않습니다.</p>
-  </section>
-
-  {feed.error && <p class="notice">데이터를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.</p>}
-  {!feed.error && feed.reports.length === 0 && (
-    <div class="card empty">
-      <h2>아직 계산된 판정이 없습니다</h2>
-      <p class="muted">주간 배치가 처음 실행되면 이곳에 카테고리별 판정이 표시됩니다.</p>
+  <div slot="hero" class="hero">
+    <div class="say">
+      <h1>{near ? <>이번 주<br />{head.title}</> : "아직 계산된 판정이 없어요"}</h1>
+      <p class="lead">{near ? head.lead : "주간 계산이 처음 끝나면 이곳에 카테고리별 판정이 표시돼요."}</p>
+      {near && <a class="cta" href={`/category/${near.key}/`}>{shortName(near)} 살펴보기</a>}
+      <p class="what">쇼핑 수요가 늘고, AI가 아직 여러 브랜드를 고루 언급하는 카테고리를 ‘진입 기회’로 표시해요. AI 서비스 6곳과 네이버 쇼핑 데이터로 매주 {list.length || 20}곳을 판정합니다.</p>
     </div>
-  )}
+    {near && (
+      <figure id="map">
+        <div class="wide"><OpportunityMap reports={list} width={680} height={470} font={14} radius={8} focus={near.key} /></div>
+        <div class="narrow"><OpportunityMap reports={list} width={350} height={330} font={13} radius={6} focus={near.key} /></div>
+        <div class="axis"><span>← 쇼핑 수요 감소</span><span>쇼핑 수요 증가 →</span></div>
+        <figcaption>위쪽일수록 AI가 더 많은 브랜드를 고루 언급해요. 점을 누르면 근거를 볼 수 있어요.{onEdge.length > 0 && " 속이 빈 점은 오차 범위가 기준에 걸쳐 판정을 미룬 곳이에요."}</figcaption>
+      </figure>
+    )}
+  </div>
 
-  {feed.reports.length > 0 && (
-    <>
-      {feed.stale && <p class="notice">이번 주 측정 반영이 아직 끝나지 않았습니다. 아래는 지난 주차({feed.asOfWeek}) 기준입니다.</p>}
-      <section class="summary" aria-label="판정 요약">
-        <p class="lead"><strong>{feed.asOfWeek} 주</strong> 기준, 상품 카테고리 {feed.reports.length}곳 중 열린 창 <strong>{count("open")}</strong>곳 · 닫히는 창 <strong>{count("closing")}</strong>곳 · 판정 보류 <strong>{count("hold")}</strong>곳</p>
-        <ul class="chips">
-          {summary.map((v) => <li><a href={`#${v}`}><VerdictBadge verdict={v} /> <span class="n">{count(v)}</span></a></li>)}
-        </ul>
-        {changed.length > 0 && <p class="small">지난주와 판정이 바뀐 곳: {changed.map((r, i) => <>{i > 0 && ", "}<a href={`/category/${r.key}/`}>{r.name}</a> ({VERDICT_LABEL[r.previousVerdict!]} → {r.verdictLabel})</>)}</p>}
+  {feed.error && <p class="notice">데이터를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>}
+  {feed.stale && <p class="notice">이번 주 측정이 아직 반영되지 않았어요. 아래는 {feed.asOfWeek} 주 기준이에요.</p>}
+
+  {near && (
+    <div class="cols">
+      <section class="main">
+        <h2>진입 기회에 가까운 순서</h2>
+        <p class="sub">두 기준에 모자란 폭이 작은 카테고리부터 보여드려요.</p>
+        <div class="tools" data-tools hidden>
+          <div class="filters" role="group" aria-label="판정으로 거르기">
+            {filters.map((f) => <button type="button" data-filter={f.id} aria-pressed={f.id === "all" ? "true" : "false"}>{f.label} {f.n}</button>)}
+          </div>
+          <label class="search">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="2" /><path d="M12 12L16 16" stroke="currentColor" stroke-width="2" /></svg>
+            <input type="search" placeholder="카테고리, 품목, 브랜드 찾기" aria-label="카테고리, 품목, 브랜드 찾기" data-search />
+          </label>
+        </div>
+        <table class="list">
+          <thead><tr><th>카테고리</th><th>쇼핑 클릭 1년</th><th>최근 8주</th><th>AI가 언급한 브랜드</th><th>많이 언급된 브랜드</th></tr></thead>
+          <tbody>
+            {list.map((r) => {
+              const l = r.level.weighted, dm = r.demand.metrics;
+              return (
+                <tr data-key={r.key} data-verdict={r.verdict} data-text={[r.name, shortName(r), ...r.subItems.map((s) => s.label), ...r.topBrands.slice(0, 12).map((b) => b.brand)].join(" ").toLowerCase()} class:list={{ on: r.key === near.key }}>
+                  <th scope="row"><a href={`/category/${r.key}/`}>{r.name}</a><VerdictBadge verdict={r.verdict} /></th>
+                  <td class="spark"><Spark values={r.demand.series.slice(-52).map((p) => p.ratio)} /></td>
+                  <td class="g"><strong>{dm.sufficient ? signedPct(dm.growth8w, 1) : "부족"}</strong>{dm.seasonalOnly && <small>계절 요인</small>}</td>
+                  <td class="e"><span class="only-narrow">AI 브랜드 </span><strong>{l.eff === null ? "–" : `${Math.round(l.eff)}개`}</strong> <small>{num(l.ci?.[0], 0)}~{num(l.ci?.[1], 0)}</small></td>
+                  <td class="b">{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "–"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p class="none" data-none hidden>이번 주에는 해당하는 카테고리가 없어요.</p>
+        <button type="button" class="btn line more" data-more hidden>{list.length}곳 모두 보기</button>
+        <p class="small muted">쇼핑 클릭은 최근 8주를 직전 8주와 비교한 상대 지수예요. 브랜드 수는 언급 비중을 고려한 실효 브랜드 수이고, 옆의 작은 숫자는 95% 구간이에요. <a href="/methodology/">계산 방법</a></p>
       </section>
 
-      {summary.filter((v) => count(v) > 0).map((v) => (
-        <section id={v}>
-          <h2><VerdictBadge verdict={v} size="lg" /></h2>
-          <div class="cards">
-            {feed.reports.filter((r) => r.verdict === v).map((r) => (
-              <article class:list={["card", "jcard", { changed: r.previousVerdict && r.previousVerdict !== r.verdict }]}>
-                <div class="top">
-                  <h3><a class="cover" href={`/category/${r.key}/`}>{r.name}</a></h3>
-                  {r.previousVerdict && r.previousVerdict !== r.verdict && <span class="chg">지난주 {VERDICT_LABEL[r.previousVerdict]}에서 변경</span>}
-                </div>
-                <p class="line">{r.verdict === "hold" ? `판정 보류: ${r.holdReasons[0] ?? ""}` : r.verdictLine}</p>
-                <dl class="facts">
-                  <div><dt>쇼핑 수요 (8주)</dt><dd>{r.demand.metrics.sufficient ? signedPct(r.demand.metrics.growth8w) : "부족"}</dd></div>
-                  <div><dt>AI 실효 브랜드 수</dt><dd>{num(r.level.weighted.eff)}<span class="ci"> [{num(r.level.weighted.ci?.[0])}~{num(r.level.weighted.ci?.[1])}]</span></dd></div>
-                  <div><dt>상위 브랜드</dt><dd>{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "–"}</dd></div>
-                </dl>
-                <p class="meta small muted">답변 {r.level.weighted.nAnswers}건 ({shortWeek(r.level.weighted.weeks[0] ?? r.asOfWeek)}~{shortWeek(r.asOfWeek)} 주) · 매핑 {MATCH_LABEL[r.matchQuality]}{r.matchQuality === "proxy" ? " ⚠" : ""} · <a class="src" href={genrankCategoryUrl(r.key)} aria-label={`GenRank.com의 ${r.name} 순위`}>GenRank.com 원본</a></p>
-              </article>
-            ))}
-          </div>
-        </section>
-      ))}
-      <p class="small muted">실효 브랜드 수 = 1 / HHI. AI 답변에서 언급된 브랜드들이 고르게 나뉘었다고 볼 때 몇 개 브랜드에 해당하는지입니다. 대괄호는 95% 부트스트랩 구간. 자세한 계산은 <a href="/methodology/">방법론</a>.</p>
-    </>
+      <aside>
+        <div class="panels">
+          {list.map((r) => (
+            <section class="panel" data-panel={r.key} hidden={r.key !== near.key}>
+              <div class="ph"><h2>{r.name}</h2><VerdictBadge verdict={r.verdict} /></div>
+              <p class="line">{r.verdictLine}</p>
+              <Gauge title="수요가 늘고 있나요?" gate={demandGate(r)} min={-0.5} max={0.6} threshold={r.thresholds.demandGrowthMin} thresholdLabel={`기준 ${signedPct(r.thresholds.demandGrowthMin)}`} value={r.demand.metrics.growth8w} />
+              <Gauge title="AI 답변이 고루 나뉘나요?" gate={brandGate(r)} min={0} max={brandMax} threshold={r.thresholds.effBrandsOpenMin} thresholdLabel={`기준 ${r.thresholds.effBrandsOpenMin}개`} value={r.level.weighted.eff} range={r.level.weighted.ci} />
+              <p class="top2">AI가 가장 많이 언급한 브랜드 <strong>{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "없음"}</strong></p>
+              <a class="btn" href={`/category/${r.key}/`}>근거와 다음 할 일 보기</a>
+              <a class="src" href={genrankCategoryUrl(r.key)}>GenRank.com 원본 순위</a>
+            </section>
+          ))}
+        </div>
+        {changed.length > 0 && (
+          <section class="changes">
+            <h2>지난주와 달라진 곳</h2>
+            <ul>{changed.map((r) => (
+              <li><a href={`/category/${r.key}/`}>{shortName(r)}</a><span><VerdictBadge verdict={r.previousVerdict!} /><span aria-label="에서">→</span><VerdictBadge verdict={r.verdict} /></span></li>
+            ))}</ul>
+          </section>
+        )}
+      </aside>
+    </div>
   )}
 </Base>
+<script define:vars={{ FIRST }}>
+  const rows = [...document.querySelectorAll("tr[data-key]")];
+  if (rows.length) {
+    const panels = [...document.querySelectorAll("[data-panel]")];
+    const buttons = [...document.querySelectorAll("[data-filter]")];
+    const search = document.querySelector("[data-search]"), more = document.querySelector("[data-more]"), none = document.querySelector("[data-none]");
+    let filter = "all", all = false;
+    const draw = () => {
+      const q = search.value.trim().toLowerCase();
+      const hit = rows.filter((r) => (filter === "all" || r.dataset.verdict === filter) && r.dataset.text.includes(q));
+      const shown = all || filter !== "all" || q ? hit : hit.slice(0, FIRST);
+      rows.forEach((r) => (r.hidden = !shown.includes(r)));
+      more.hidden = shown.length === hit.length;
+      none.hidden = hit.length > 0;
+    };
+    const pick = (key) => {
+      panels.forEach((p) => (p.hidden = p.dataset.panel !== key));
+      rows.forEach((r) => r.classList.toggle("on", r.dataset.key === key));
+    };
+    document.querySelector("[data-tools]").hidden = false;
+    buttons.forEach((b) => b.addEventListener("click", () => {
+      filter = b.dataset.filter;
+      buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      draw();
+    }));
+    search.addEventListener("input", draw);
+    more.addEventListener("click", () => { all = true; draw(); });
+    // 줄에 마우스를 올리거나 초점이 가면 옆 칸에 근거를 미리 보여주고, 누르면 상세로 간다
+    rows.forEach((r) => {
+      r.addEventListener("pointerenter", () => pick(r.dataset.key));
+      r.addEventListener("focusin", () => pick(r.dataset.key));
+    });
+    draw();
+  }
+</script>
 <style>
-  .hero h1 { font-size: 1.7rem; margin-top: 1.6rem; }
-  .hero p { max-width: 760px; }
-  .summary { margin: 18px 0 8px; }
-  .lead { font-size: 1.05rem; }
-  .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
-  .chips a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px 4px 4px; }
-  .chips .n { font-weight: 700; font-variant-numeric: tabular-nums; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
-  .jcard { position: relative; display: flex; flex-direction: column; gap: 6px; transition: border-color .15s; }
-  .cover { color: var(--text); text-decoration: none; }
-  .cover::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
-  .src { position: relative; z-index: 1; }
-  .jcard:hover, .jcard:focus-within { border-color: var(--accent); }
-  .jcard.changed { box-shadow: inset 4px 0 0 var(--v-closing); }
-  .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
-  .top h3 { margin: 0; font-size: 1.05rem; }
-  .chg { font-size: .75rem; color: var(--v-closing); font-weight: 700; }
-  .line { color: var(--text-2); font-size: .9rem; min-height: 2.8em; }
-  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0; }
-  .facts dt { font-size: .72rem; color: var(--text-3); }
-  .facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .95rem; }
-  .ci { font-weight: 400; color: var(--text-3); font-size: .75rem; }
-  .meta { margin-top: auto; }
-  .empty { margin-top: 20px; }
+  .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 40px 56px; padding: 36px 0 56px; }
+  .say { flex: 1 1 380px; min-width: 0; }
+  h1 { font-size: clamp(34px, 4.2vw, 54px); line-height: 1.16; }
+  .lead { margin: 20px 0 0; font-size: 19px; line-height: 1.6; color: var(--on-deep); max-width: 460px; }
+  .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; margin-top: 28px; border-radius: 10px; background: var(--mint); color: #06251C; font-weight: 700; font-size: 17px; text-decoration: none; }
+  .cta:hover { background: #8DF6CB; color: #06251C; }
+  .what { margin: 32px 0 0; padding-top: 20px; border-top: 1px solid #2C5148; font-size: 15px; color: var(--on-deep-2); max-width: 460px; }
+  figure { flex: 1.35 1 480px; min-width: 0; margin: 0; }
+  .narrow { display: none; }
+  .axis { display: flex; justify-content: space-between; padding-top: 10px; font-size: 14px; color: var(--on-deep-2); }
+  figcaption { padding-top: 6px; font-size: 14px; color: var(--on-deep-2); }
+  .cols { display: flex; align-items: flex-start; gap: 48px 40px; padding-top: 52px; }
+  .main { flex: 1 1 auto; min-width: 0; }
+  .main > h2 { margin: 0; font-size: 28px; }
+  aside { flex: 0 0 360px; position: sticky; top: 20px; display: flex; flex-direction: column; gap: 32px; }
+  .tools { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  .filters button { min-height: 44px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: #fff; color: var(--ink); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; color: var(--sub); }
+  .search:focus-within { outline: 3px solid #1D9E74; outline-offset: 2px; }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; color: var(--ink); }
+  .list th[scope="row"] { width: 34%; }
+  .list td, .list th[scope="row"] { padding: 14px 12px; vertical-align: middle; }
+  .list tbody tr { position: relative; }
+  .list th a { display: block; width: fit-content; margin-bottom: 5px; color: var(--ink); font-size: 16px; text-decoration: none; }
+  .list th a::after { content: ""; position: absolute; inset: 0; }
+  .list tr:hover th a { text-decoration: underline; }
+  .list strong { font-size: 17px; }
+  .list small { font-size: 14px; color: var(--sub); }
+  .g, .e { white-space: nowrap; }
+  .g small { display: block; }
+  .only-narrow { display: none; }
+  .none { padding: 24px 12px; margin: 0; color: var(--sub); }
+  .more { width: 100%; margin-top: 16px; }
+  .panel { border: 1px solid var(--edge); border-radius: 14px; padding: 26px; }
+  .ph { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ph h2 { margin: 0; font-size: 22px; }
+  .line { margin: 10px 0 20px; font-size: 18px; font-weight: 600; line-height: 1.45; }
+  .top2 { margin: 0 0 18px; color: var(--sub); font-size: 15px; }
+  .top2 strong { color: var(--ink); }
+  .panel .btn { width: 100%; }
+  .src { display: flex; justify-content: center; padding: 12px 0 0; font-size: 15px; font-weight: 600; }
+  .changes h2 { margin: 0 0 8px; font-size: 20px; }
+  .changes ul { list-style: none; margin: 0; padding: 0; }
+  .changes li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .changes li > a { color: var(--ink); font-weight: 700; }
+  .changes li > span { display: flex; align-items: center; gap: 6px; }
+  @media (min-width: 1041px) { .list tr.on > * { background: var(--pick); } }
+  @media (max-width: 1040px) {
+    .cols { flex-direction: column-reverse; align-items: stretch; padding-top: 40px; }
+    aside { position: static; flex: none; }
+    .panels { display: none; }
+  }
+  @media (max-width: 720px) {
+    .hero { padding: 16px 0 32px; gap: 24px; }
+    .say, figure { flex-basis: 100%; }
+    .lead { margin-top: 14px; font-size: 17px; }
+    .cta { width: 100%; margin-top: 20px; }
+    .what { display: none; }
+    .wide { display: none; }
+    .narrow { display: block; }
+    .main > h2 { font-size: 22px; }
+    .list thead, .spark, .b { display: none; }
+    .list tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+    .list th[scope="row"], .list td { width: auto; border: 0; padding: 0; }
+    .list th[scope="row"] { grid-row: 1 / 3; }
+    .g, .e { text-align: right; }
+    .list .g strong { font-size: 18px; }
+    .g small { display: inline; margin-left: 6px; }
+    .e, .list .e strong { font-size: 14px; font-weight: 400; color: var(--sub); }
+    .e small { display: none; }
+    .only-narrow { display: inline; }
+  }
 </style>

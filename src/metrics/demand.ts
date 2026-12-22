@@ -12,6 +12,10 @@ export interface DemandMetrics {
   yoy: number | null;
   lastYearGrowth8w: number | null;
   seasonalFlag: boolean;
+  /** 작년 같은 시기의 증가를 빼고 남은 증가율: (1 + 올해) / (1 + 작년) − 1. 작년 값이 없으면 null */
+  seasonAdjusted8w: number | null;
+  /** 해마다 이맘때 오르는 만큼만 올랐다 → 수요 증가로 치지 않는다 */
+  seasonalOnly: boolean;
   /** 최근 16주에 값이 빠진 주가 있거나 평균 지수가 너무 낮으면 false */
   sufficient: boolean;
   insufficientReason: string | null;
@@ -32,7 +36,7 @@ export function combineGroups(groups: { period: string; ratio: number }[][], per
 export function demandMetrics(series: DemandPoint[], opts: { growthThreshold: number }): DemandMetrics {
   const r = series.map((p) => p.ratio);
   const n = r.length;
-  const empty: DemandMetrics = { growth8w: null, slope8w: null, yoy: null, lastYearGrowth8w: null, seasonalFlag: false, sufficient: false, insufficientReason: "수요 데이터가 16주보다 짧습니다", recent8: null, prev8: null };
+  const empty: DemandMetrics = { growth8w: null, slope8w: null, yoy: null, lastYearGrowth8w: null, seasonalFlag: false, seasonAdjusted8w: null, seasonalOnly: false, sufficient: false, insufficientReason: "수요 데이터가 16주보다 짧습니다", recent8: null, prev8: null };
   if (n < 16) return empty;
   const last8 = r.slice(n - 8), prev8 = r.slice(n - 16, n - 8);
   const recent = mean(last8), previous = mean(prev8);
@@ -52,5 +56,9 @@ export function demandMetrics(series: DemandPoint[], opts: { growthThreshold: nu
   // 최근 8주 증가가 임계값을 넘는데 작년 같은 시기에도 비슷하게 올랐다면 계절적 증가일 수 있다
   const seasonalFlag = growth8w !== null && growth8w > opts.growthThreshold
     && lastYearGrowth8w !== null && lastYearGrowth8w > opts.growthThreshold;
-  return { growth8w, slope8w, yoy, lastYearGrowth8w, seasonalFlag, sufficient: reason === null, insufficientReason: reason, recent8: recent, prev8: previous };
+  // 계절 요인 거르기: 작년에도 기준 넘게 올랐다면, 작년보다 기준만큼 더 올랐을 때만 진짜 증가로 본다.
+  // 작년 한 해만으로 추정하므로 올해 증가를 깎는 데만 쓰고, 작년에 내렸다고 올해 증가를 부풀리지는 않는다.
+  const seasonAdjusted8w = growth8w !== null && lastYearGrowth8w !== null ? (1 + growth8w) / (1 + lastYearGrowth8w) - 1 : null;
+  const seasonalOnly = seasonalFlag && seasonAdjusted8w !== null && seasonAdjusted8w <= opts.growthThreshold;
+  return { growth8w, slope8w, yoy, lastYearGrowth8w, seasonalFlag, seasonAdjusted8w, seasonalOnly, sufficient: reason === null, insufficientReason: reason, recent8: recent, prev8: previous };
 }

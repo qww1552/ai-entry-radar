@@ -1,7 +1,7 @@
 /**
  * 카테고리 하나의 계산 결과 전체 (상세 화면이 그대로 읽는다). 순수 함수: DB·네트워크 없음.
  */
-import type { CategoryMap } from "@/lib/mapping";
+import type { CategoryMap, SubItem } from "@/lib/mapping";
 import type { ThresholdConfig } from "@/lib/thresholds";
 import { addDays } from "@/lib/weeks";
 import { SLOTS, type Answer, type Slot } from "./answers";
@@ -18,7 +18,23 @@ export interface CategoryInputs {
   answers: Answer[];
   questions: Map<string, { text: string; status: string }>;
   naver: { endpoint: string; params: any; body: any; requestGroupId: string | null } | null;
+  /** 세부 품목(키워드) 수요. 카테고리 수요와 다른 요청이다 */
+  subNaver?: CategoryInputs["naver"];
+  subItems?: SubItem[];
   failedWeeks: Set<string>;
+}
+
+export interface SubItemReport {
+  label: string;
+  keyword: string;
+  metrics: DemandMetrics;
+  /** 최근 52주 상대 지수 (같은 카테고리의 품목끼리만 크기를 견줄 수 있다) */
+  series: number[];
+  /** 이 품목을 묻는 질문의 최근 4주 답변에서 가장 많이 언급된 브랜드 (표본이 작아 판정에는 쓰지 않음) */
+  answers: number;
+  topBrand: string | null;
+  topBrandAnswers: number;
+  questionSlugs: string[];
 }
 
 export interface Level {
@@ -60,6 +76,7 @@ export interface CategoryReport {
   matrix: { slots: { slot: Slot; label: string; answers: number }[]; rows: { brand: string; total: number; cells: Record<string, number> }[] };
   consensus: { value: number | null; top: string | null; agreeing: string[]; withData: string[] };
   openQuestions: { slug: string; text: string; status: string; answers: number; eff: number | null; hhi: number; topBrand: string | null; topShare: number }[];
+  subItems: SubItemReport[];
   citationMix: { type: string; count: number; share: number }[];
   newEntrants: { brand: string; firstWeek: string; answers4w: number; citationTypes: { type: string; count: number }[] }[];
   demand: {
@@ -77,7 +94,7 @@ export interface CategoryReport {
   thresholds: ThresholdConfig;
 }
 
-const pct = (v: number) => `${(v * 100).toFixed(0)}%`;
+const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)}%`;
 
 /**
  * 브랜드마다 연결할 GenRank 엔티티 하나. 브랜드 이름인 엔티티 → 여러 카테고리에 나온 엔티티 → 언급이 많은 엔티티 순.
@@ -171,7 +188,7 @@ function evaluate(inp: CategoryInputs, byWeek: Map<string, Answer[]>, asOfIdx: n
   const inputs = {
     answersThisWeek: byWeek.get(asOf)?.length ?? 0, levelWeeks, effBrands: levelW.eff, effCi: levelW.ci,
     trendSlope: trendW.slope, trendCi: [trendW.ciLow, trendW.ciHigh], trendWeeks: trendW.weeks, trendQuestions: trendW.questions,
-    growth8w: demand?.growth8w ?? null, yoy: demand?.yoy ?? null, seasonalFlag: demand?.seasonalFlag ?? false,
+    growth8w: demand?.growth8w ?? null, yoy: demand?.yoy ?? null, lastYearGrowth8w: demand?.lastYearGrowth8w ?? null, seasonalFlag: demand?.seasonalFlag ?? false, seasonalOnly: demand?.seasonalOnly ?? false,
     aiState: decision.aiState, aiBasis: decision.aiBasis, demandUp: decision.demandUp,
   };
   return { asOf, levelWeeks, trendWeeks, levelW, trendW, naver, demand, decision, inputs, withDetail };
@@ -227,6 +244,17 @@ export function buildReport(inp: CategoryInputs, th: ThresholdConfig): CategoryR
     };
   }).sort((a, b) => (b.eff ?? 0) - (a.eff ?? 0));
 
+  // 세부 품목: 네이버 키워드별 증감 + 그 품목을 묻는 질문에서 가장 많이 언급된 브랜드
+  const subGroups = parseNaver(inp.subNaver ?? null, addDays(cur.asOf, -6)).groups;
+  const subItems = (inp.subItems ?? []).flatMap((s): SubItemReport[] => {
+    const g = subGroups.find((x) => x.code.toLowerCase() === `kw:${s.keyword}`.toLowerCase());
+    if (!g) return [];
+    const dm = demandMetrics(g.points, { growthThreshold: th.demandGrowthMin });
+    const as = recent.filter((a) => s.questionSlugs.includes(a.question));
+    const top = ranked(brandCounts(as, false))[0];
+    return [{ label: s.label, keyword: s.keyword, metrics: g.excluded ? { ...dm, sufficient: false, insufficientReason: "네이버 클릭이 너무 적습니다" } : dm, series: g.points.slice(-52).map((p) => p.ratio), answers: as.length, topBrand: top?.brand ?? null, topBrandAnswers: top?.count ?? 0, questionSlugs: s.questionSlugs }];
+  }).sort((a, b) => Number(b.metrics.sufficient) - Number(a.metrics.sufficient) || (b.metrics.growth8w ?? -9) - (a.metrics.growth8w ?? -9));
+
   // 진입 경로: 인용 출처 유형 비중 (최근 4주)
   const ct = new Map<string, number>();
   for (const a of recent) for (const ty of a.citationTypes) ct.set(ty, (ct.get(ty) ?? 0) + 1);
@@ -278,7 +306,7 @@ export function buildReport(inp: CategoryInputs, th: ThresholdConfig): CategoryR
     topBrands,
     matrix: { slots: SLOTS.map((s) => ({ ...s, answers: slotAnswers.get(s.slot) ?? 0 })), rows: matrixRows },
     consensus: cons,
-    openQuestions, citationMix, newEntrants,
+    openQuestions, subItems, citationMix, newEntrants,
     demand: {
       endpoint: inp.naver?.endpoint ?? null, requestGroupId: inp.naver?.requestGroupId ?? null,
       groups: cur.naver.groups, series: cur.naver.series,
@@ -293,7 +321,7 @@ function reasonLines(name: string, cur: ReturnType<typeof evaluate>, top: Catego
   const dm = cur.demand;
   if (dm && dm.growth8w !== null && dm.sufficient) {
     const dir = dm.growth8w > th.demandGrowthMin ? "증가세" : dm.growth8w < -th.demandGrowthMin ? "감소세" : "보합세";
-    lines.push(`네이버에서 '${name}' 관련 쇼핑 클릭이 최근 8주간 ${dir}입니다 (직전 8주 대비 ${dm.growth8w >= 0 ? "+" : ""}${pct(dm.growth8w)}, 상대 지수 기준)${dm.seasonalFlag ? ". 작년 같은 시기에도 올라 계절적 증가일 수 있습니다" : ""}.`);
+    lines.push(`네이버에서 '${name}' 관련 쇼핑 클릭이 최근 8주간 ${dir}입니다 (직전 8주 대비 ${dm.growth8w >= 0 ? "+" : ""}${pct(dm.growth8w, 1)}, 상대 지수 기준)${dm.seasonalOnly ? `. 작년 같은 시기에도 ${pct(dm.lastYearGrowth8w!)} 올라 계절 요인으로 보고 수요 증가로 치지 않았습니다` : dm.seasonalFlag ? `. 작년 같은 시기(+${pct(dm.lastYearGrowth8w!)})보다 더 크게 올랐습니다` : ""}.`);
   } else {
     lines.push(`네이버 수요: ${dm?.insufficientReason ?? "데이터 없음"}.`);
   }
@@ -306,7 +334,7 @@ function reasonLines(name: string, cur: ReturnType<typeof evaluate>, top: Catego
   if (l.eff !== null && l.ci) {
     const state = cur.decision.aiState === "dispersed" ? "여러 브랜드로 퍼져 있습니다" : cur.decision.aiState === "concentrated" ? "소수 브랜드에 모여 있습니다" : "임계값에 걸쳐 있어 판단하지 않았습니다";
     const tr = cur.decision.trendSignificant === "up" ? " 집중도는 최근 높아지는 중입니다." : cur.decision.trendSignificant === "down" ? " 집중도는 최근 낮아지는 중입니다." : " 주간 집중도 추세는 통계적으로 뚜렷하지 않습니다.";
-    lines.push(`AI가 실질적으로 부르는 브랜드 수는 ${l.eff.toFixed(1)}개 (95% 구간 ${l.ci[0].toFixed(1)}~${l.ci[1].toFixed(1)}, 기준 ${th.effBrandsOpenMin}개)로 ${state}.${tr}`);
+    lines.push(`AI가 고루 언급한 브랜드 수(실효 브랜드 수)는 ${l.eff.toFixed(1)}개 (95% 구간 ${l.ci[0].toFixed(1)}~${l.ci[1].toFixed(1)}, 기준 ${th.effBrandsOpenMin}개)로 ${state}.${tr}`);
   }
   return lines;
 }
