@@ -4,11 +4,12 @@ interface Props { asOfWeek: string | null }
 const { asOfWeek } = Astro.props;
 ---
 <footer class="source-footer">
-  <p>측정 주차: {asOfWeek ?? "아직 없음"}</p>
-  <p>출처: GenRank.com · 네이버 데이터랩</p>
-  <p>AI 노출 ≠ 판매·품질 순위. 판정과 지표는 이 서비스가 GenRank 데이터로 계산한 값입니다.</p>
+  <p><strong>측정 주차</strong>: {asOfWeek ? `${asOfWeek} 주 (GenRank 주간 측정, 일요일 시작)` : "아직 없음"}</p>
+  <p><strong>출처: GenRank.com · 네이버 데이터랩</strong> (AI 답변: GenRank.com API, 쇼핑 클릭 상대 지수: 네이버 데이터랩 쇼핑인사이트 via NAVER API HUB)</p>
+  <p>AI 노출 ≠ 판매·품질 순위. 판정과 지표는 GenRank.com 발표가 아니라 이 서비스가 GenRank 데이터로 계산한 값입니다. 네이버 수치는 상대 지수이며 절대 검색량이 아닙니다.</p>
+  <p><a href="https://github.com/qww1552/ai-entry-radar">소스 코드 (GitHub)</a> · GenRank.com 개발 공모전 2027 출품작</p>
 </footer>
 <style>
-  .source-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid #ddd; font-size: 0.85rem; color: #555; }
-  .source-footer p { margin: 0.2rem 0; }
+  .source-footer { margin-top: 40px; padding-top: 16px; padding-bottom: 32px; border-top: 1px solid var(--line); font-size: .82rem; color: var(--text-2); }
+  .source-footer p { margin: .25rem 0; }
 </style>

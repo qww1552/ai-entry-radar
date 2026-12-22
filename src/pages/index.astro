@@ -1,21 +1,85 @@
 ---
 import Base from "@/layouts/Base.astro";
+import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
+import { VERDICT_LABEL, type Verdict } from "@/metrics/verdict";
+import { num, signedPct, shortWeek, MATCH_LABEL } from "@/lib/format";
 const feed = await loadFeed();
-const count = (v: string) => feed.judgments.filter((j) => j.verdict === v).length;
+const count = (v: Verdict) => feed.reports.filter((r) => r.verdict === v).length;
+const changed = feed.reports.filter((r) => r.previousVerdict && r.previousVerdict !== r.verdict);
+const summary: Verdict[] = ["open", "closing", "cooling", "locked", "hold"];
 ---
-<Base title="판정 피드" asOfWeek={feed.asOfWeek}>
-  <h1>이번 주 AI 채널 판정</h1>
-  {feed.judgments.length === 0 ? (
-    <p>아직 계산된 판정이 없습니다. 주간 배치가 처음 실행되면 여기에 표시됩니다.</p>
-  ) : (
+<Base title="이번 주 판정" asOfWeek={feed.asOfWeek}>
+  <section class="hero">
+    <h1>이 카테고리, AI 채널의 브랜드 구도는 아직 열려 있을까?</h1>
+    <p class="muted">네이버 쇼핑 수요가 늘어나는 상품 카테고리에서, AI 서비스 6곳(ChatGPT, Claude, Gemini, Google AI 개요, 네이버 AI 브리핑·AI 탭)이 어떤 브랜드를 답하는지와 그 구도가 여러 브랜드로 퍼져 있는지, 소수에 모여 있는지를 매주 판정합니다. 판정은 순위표가 아니라 근거와 함께 보여주며, 데이터가 부족하면 판정하지 않습니다.</p>
+  </section>
+
+  {feed.error && <p class="notice">데이터를 불러오지 못했습니다. 잠시 후 다시 확인해 주세요.</p>}
+  {!feed.error && feed.reports.length === 0 && (
+    <div class="card empty">
+      <h2>아직 계산된 판정이 없습니다</h2>
+      <p class="muted">주간 배치가 처음 실행되면 이곳에 카테고리별 판정이 표시됩니다.</p>
+    </div>
+  )}
+
+  {feed.reports.length > 0 && (
     <>
-      <p>열린 창 {count("open")}곳 · 닫히기 시작한 창 {count("closing")}곳 · 판정 보류 {count("hold")}곳</p>
-      <ul>
-        {feed.judgments.map((j) => (
-          <li><a href={`/category/${j.genrankKey}/`}>{j.genrankKey}</a>: {j.verdict}</li>
-        ))}
-      </ul>
+      {feed.stale && <p class="notice">이번 주 측정 반영이 아직 끝나지 않았습니다. 아래는 지난 주차({feed.asOfWeek}) 기준입니다.</p>}
+      <section class="summary" aria-label="판정 요약">
+        <p class="lead"><strong>{feed.asOfWeek} 주</strong> 기준, 상품 카테고리 {feed.reports.length}곳 중 열린 창 <strong>{count("open")}</strong>곳 · 닫히는 창 <strong>{count("closing")}</strong>곳 · 판정 보류 <strong>{count("hold")}</strong>곳</p>
+        <ul class="chips">
+          {summary.map((v) => <li><a href={`#${v}`}><VerdictBadge verdict={v} /> <span class="n">{count(v)}</span></a></li>)}
+        </ul>
+        {changed.length > 0 && <p class="small">지난주와 판정이 바뀐 곳: {changed.map((r, i) => <>{i > 0 && ", "}<a href={`/category/${r.key}/`}>{r.name}</a> ({VERDICT_LABEL[r.previousVerdict!]} → {r.verdictLabel})</>)}</p>}
+      </section>
+
+      {summary.filter((v) => count(v) > 0).map((v) => (
+        <section id={v}>
+          <h2><VerdictBadge verdict={v} size="lg" /></h2>
+          <div class="cards">
+            {feed.reports.filter((r) => r.verdict === v).map((r) => (
+              <a class:list={["card", "jcard", { changed: r.previousVerdict && r.previousVerdict !== r.verdict }]} href={`/category/${r.key}/`}>
+                <div class="top">
+                  <h3>{r.name}</h3>
+                  {r.previousVerdict && r.previousVerdict !== r.verdict && <span class="chg">지난주 {VERDICT_LABEL[r.previousVerdict]}에서 변경</span>}
+                </div>
+                <p class="line">{r.verdict === "hold" ? `판정 보류: ${r.holdReasons[0] ?? ""}` : r.verdictLine}</p>
+                <dl class="facts">
+                  <div><dt>쇼핑 수요 (8주)</dt><dd>{r.demand.metrics.sufficient ? signedPct(r.demand.metrics.growth8w) : "부족"}</dd></div>
+                  <div><dt>AI 실효 브랜드 수</dt><dd>{num(r.level.weighted.eff)}<span class="ci"> [{num(r.level.weighted.ci?.[0])}~{num(r.level.weighted.ci?.[1])}]</span></dd></div>
+                  <div><dt>상위 브랜드</dt><dd>{r.topBrands.slice(0, 2).map((b) => b.brand).join(", ") || "–"}</dd></div>
+                </dl>
+                <p class="meta small muted">답변 {r.level.weighted.nAnswers}건 ({shortWeek(r.level.weighted.weeks[0] ?? r.asOfWeek)}~{shortWeek(r.asOfWeek)} 주) · 매핑 {MATCH_LABEL[r.matchQuality]}{r.matchQuality === "proxy" ? " ⚠" : ""}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p class="small muted">실효 브랜드 수 = 1 / HHI. AI 답변에서 언급된 브랜드들이 고르게 나뉘었다고 볼 때 몇 개 브랜드에 해당하는지입니다. 대괄호는 95% 부트스트랩 구간. 자세한 계산은 <a href="/methodology/">방법론</a>.</p>
     </>
   )}
 </Base>
+<style>
+  .hero h1 { font-size: 1.7rem; margin-top: 1.6rem; }
+  .hero p { max-width: 760px; }
+  .summary { margin: 18px 0 8px; }
+  .lead { font-size: 1.05rem; }
+  .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .chips a { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px 4px 4px; }
+  .chips .n { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+  .jcard { display: flex; flex-direction: column; gap: 6px; color: var(--text); text-decoration: none; transition: border-color .15s; }
+  .jcard:hover, .jcard:focus-visible { border-color: var(--accent); }
+  .jcard.changed { box-shadow: inset 4px 0 0 var(--v-closing); }
+  .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .top h3 { margin: 0; font-size: 1.05rem; }
+  .chg { font-size: .75rem; color: var(--v-closing); font-weight: 700; }
+  .line { color: var(--text-2); font-size: .9rem; min-height: 2.8em; }
+  .facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 4px 0; }
+  .facts dt { font-size: .72rem; color: var(--text-3); }
+  .facts dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  .ci { font-weight: 400; color: var(--text-3); font-size: .75rem; }
+  .meta { margin-top: auto; }
+  .empty { margin-top: 20px; }
+</style>

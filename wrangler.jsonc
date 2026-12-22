@@ -1,9 +1,21 @@
-// Cloudflare Workers 정적 자산 배포 (Worker 코드 없이 dist/만 서빙)
+// Cloudflare 설정. 사이트는 Workers 정적 자산(dist/)만 서빙하고, D1·R2 는 배치가 wrangler 로 읽고 쓴다.
+// database_id 는 이 프로젝트의 D1 (비밀 값이 아님). 새 계정에서는 `npm run cf:setup` 이 알려주는 값으로 바꾼다.
 {
   "name": "ai-entry-radar",
   "compatibility_date": "2026-12-01",
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-entry-radar",
+      "database_id": "c848a91e-c35e-4f58-a137-e25c1f8e5d2f",
+      "migrations_dir": "drizzle"
+    }
+  ],
+  "r2_buckets": [
+    { "binding": "RAW", "bucket_name": "ai-entry-radar-raw" }
+  ]
 }
