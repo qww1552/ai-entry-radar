@@ -1,6 +1,6 @@
 genrank_key,genrank_name,naver_cid,naver_mode,naver_keywords,match_quality,note
 products-home-vacuums,청소기 및 로봇청소기,50000003,keywords,로봇청소기;무선청소기;물걸레청소기,partial,질문 8개 / 분야 코드 50002352·50002350(2차 출처)은 주간 데이터가 거의 비어 있어(2026-12-21 확인) 디지털/가전(50000003) 안의 키워드 클릭으로 바꿈
-products-home-air,공기청정기 및 냉난방 가전,50002543;50002540;50002548,category,공기청정기;가습기;제습기,partial,질문 8개 / cid 2차출처: 공기청정기+초음파가습기+제습기. GenRank 범위가 냉난방까지 넓음(계절가전 상위 cid 미확인) / 계절성 큼
+products-home-air,공기청정기 및 냉난방 가전,50002543;50002548,category,공기청정기;제습기,partial,질문 8개 / cid 2차출처: 공기청정기+제습기. 초음파가습기(50002540)는 GenRank 질문에 없는 품목인데 겨울마다 카테고리 수요를 끌어올려 2026-12-22 에 뺌. 온수매트·서큘레이터·창문형에어컨은 세부 품목으로만 봄
 products-electronics-audio,오디오 및 헤드폰,50000003,keywords,무선이어폰;블루투스이어폰;헤드폰,partial,질문 6개 / 분야 코드 50002334·50001977(2차 출처)은 2026년 하반기 데이터가 0이라(2026-12-21 확인) 디지털/가전(50000003) 안의 키워드 클릭으로 바꿈
 products-electronics-speakers,스피커 및 홈오디오,50002322,category,블루투스스피커;사운드바,partial,질문 5개 / cid 2차출처: 블루투스스피커만. 사운드바·홈오디오 cid 미확인
 products-electronics-computers,컴퓨터 및 노트북,50000151,category,노트북;게이밍노트북,partial,질문 7개 / cid 2차출처: 노트북만. 데스크톱 cid 미확인

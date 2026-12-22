@@ -6,7 +6,7 @@ import { brandPagesOf, type CategoryReport } from "./report";
 
 const q = (slug: string, eff: number | null, status = "active") => ({ slug, text: `${slug} 추천해 줘`, status, answers: 24, eff, hhi: 0.1, topBrand: "가", topShare: 0.2 });
 const report = (o: { key?: string; aiState?: string; demandUp?: boolean | null; growth?: number | null; holdReasons?: string[]; ci?: [number, number] | null } = {}) => ({
-  key: o.key ?? "products-a", name: "테스트", asOfWeek: "2026-12-20", verdictLabel: "굳은 시장", holdReasons: o.holdReasons ?? [],
+  key: o.key ?? "products-a", name: "테스트", asOfWeek: "2026-12-20", verdictLabel: "진입 장벽", holdReasons: o.holdReasons ?? [],
   decision: { aiState: o.aiState ?? "concentrated", demandUp: o.demandUp === undefined ? false : o.demandUp },
   level: { weighted: { eff: 6.5, ci: o.ci === undefined ? [5.6, 7.4] : o.ci } },
   demand: { metrics: { growth8w: o.growth === undefined ? -0.18 : o.growth, sufficient: true } },

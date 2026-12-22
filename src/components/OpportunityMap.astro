@@ -1,0 +1,69 @@
+---
+/**
+ * 카테고리 지도 (빌드 때 그리는 SVG). 가로 = 쇼핑 수요 증가율, 세로 = AI가 언급한 브랜드 수.
+ * 두 기준을 모두 넘는 구역을 불 켜진 창으로 그린다. 이름은 서로 겹치지 않을 때만 붙이고, 나머지는 툴팁과 목록에서 본다.
+ */
+import type { CategoryReport } from "@/metrics/report";
+import { VERDICT_LABEL } from "@/metrics/verdict";
+import { num, signedPct } from "@/lib/format";
+import { shortName } from "@/lib/view";
+interface Props { reports: CategoryReport[]; width: number; height: number; font: number; radius: number; focus?: string }
+const { reports, width: W, height: H, font: fs, radius: rad, focus } = Astro.props;
+const P = 8;
+const pts0 = reports.flatMap((r) => {
+  const g = r.demand.metrics.growth8w, e = r.level.weighted.eff;
+  return g === null || e === null || !Number.isFinite(g) ? [] : [{ r, g, e }];
+});
+const th = reports[0].thresholds;
+const x0 = Math.min(-0.45, ...pts0.map((p) => p.g - 0.06)), x1 = Math.max(0.42, ...pts0.map((p) => p.g + 0.08));
+const y1 = Math.max(60, ...pts0.map((p) => p.e + 6));
+const X = (v: number) => P + ((v - x0) / (x1 - x0)) * (W - 2 * P);
+const Y = (v: number) => P + (1 - v / y1) * (H - 2 * P);
+const wx = X(th.demandGrowthMin), wy = Y(th.effBrandsOpenMin), right = W - P;
+const DOT = { open: "#5FF0B4", closing: "#FFC27A", cooling: "#9CC6E2", locked: "#F29478", hold: "#0B2B25" };
+type Box = [number, number, number, number];
+const pts = pts0.map((p) => ({ ...p, x: X(p.g), y: Y(p.e) }));
+const cap = fs + 4;
+const taken: Box[] = [
+  ...pts.map((p): Box => [p.x - rad, p.y - rad, p.x + rad, p.y + rad]),
+  // 구역 이름 자리
+  [right - 14 - cap * 5, P, right, P + cap + 18], [P, P, P + fs * 5, P + fs + 12], [P, H - P - fs - 10, P + fs * 5, H - P], [right - 14 - fs * 5, H - P - fs - 10, right, H - P],
+];
+const textWidth = (s: string) => [...s].reduce((a, c) => a + (/[가-힣]/.test(c) ? 0.92 : c === " " ? 0.3 : 0.62) * fs, 0);
+const rank = (p: (typeof pts)[number]) => (p.r.key === focus ? 0 : p.r.verdict === "open" ? 1 : p.r.verdict === "closing" ? 2 : 3);
+const drawn = [...pts].sort((a, b) => rank(a) - rank(b) || a.y - b.y).map((p) => {
+  const name = shortName(p.r), w = textWidth(name), off = rad + (p.r.key === focus ? 13 : 5);
+  const spots = [[p.x + off, p.y + fs * 0.36], [p.x - off - w, p.y + fs * 0.36], [p.x - w / 2, p.y - off], [p.x - w / 2, p.y + off + fs * 0.8]];
+  for (const [lx, ly] of spots) {
+    const b: Box = [lx, ly - fs * 0.85, lx + w, ly + fs * 0.2];
+    if (b[0] < 2 || b[2] > W - 2 || b[1] < 2 || b[3] > H - 2 || (b[0] < wx && wx < b[2]) || (b[1] < wy && wy < b[3])) continue;
+    if (taken.some((q) => b[0] < q[2] && q[0] < b[2] && b[1] < q[3] && q[1] < b[3])) continue;
+    taken.push(b);
+    return { ...p, name, label: [lx, ly] };
+  }
+  return { ...p, name, label: null };
+});
+const zones: [number, number, "start" | "end", string][] = [[P + 4, P + fs + 6, "start", VERDICT_LABEL.cooling], [P + 4, H - P - 6, "start", VERDICT_LABEL.locked], [right - 12, H - P - 6, "end", VERDICT_LABEL.closing]];
+---
+<svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label={`카테고리 ${pts.length}곳의 위치. 오른쪽일수록 쇼핑 수요가 늘고, 위쪽일수록 AI가 여러 브랜드를 언급합니다.`}>
+  <rect x={wx} y={P} width={right - wx} height={wy - P} fill="#5FF0B4" opacity=".16" />
+  <path d={`M${(wx + right) / 2} ${P}V${wy}M${wx} ${(P + wy) / 2}H${right}`} stroke="#5FF0B4" stroke-width="1.5" opacity=".45" />
+  <rect x={wx} y={P} width={right - wx} height={wy - P} fill="none" stroke="#5FF0B4" stroke-width="3" />
+  <path d={`M${P} ${wy}H${wx}V${H - P}M${wx} ${wy}H${right}`} fill="none" stroke="#7FA79B" stroke-dasharray="3 5" />
+  <text x={right - 12} y={P + cap + 10} text-anchor="end" font-size={cap} font-weight="700" fill="#5FF0B4">{VERDICT_LABEL.open}</text>
+  {zones.map(([x, y, a, t]) => <text x={x} y={y} text-anchor={a} font-size={fs} fill="#8FB0A6">{t}</text>)}
+  {drawn.map((p) => (
+    <a href={`/category/${p.r.key}/`} aria-label={`${p.r.name}: ${p.r.verdictLabel}`} data-tip={`${p.r.name} · ${p.r.verdictLabel}\n쇼핑 클릭 ${signedPct(p.g, 1)} · AI가 언급한 브랜드 ${num(p.e)}개 [${num(p.r.level.weighted.ci?.[0])}~${num(p.r.level.weighted.ci?.[1])}]`}>
+      <circle cx={p.x} cy={p.y} r="14" fill="transparent" />
+      {p.r.key === focus && <circle cx={p.x} cy={p.y} r={rad + 6} fill="none" stroke="#fff" stroke-width="2" />}
+      <circle class="pt" cx={p.x} cy={p.y} r={p.r.verdict === "hold" ? rad - 1 : rad} fill={DOT[p.r.verdict]} stroke={p.r.verdict === "hold" ? "#C9D6D1" : "#0B2B25"} stroke-width="2" />
+      {p.label && <text x={p.label[0]} y={p.label[1]} font-size={fs} font-weight={p.r.key === focus ? 700 : 500} fill={p.r.key === focus ? "#fff" : "#BFD2CB"}>{p.name}</text>}
+    </a>
+  ))}
+</svg>
+<style>
+  svg { display: block; width: 100%; height: auto; }
+  a:hover .pt, a:focus-visible .pt { stroke: #fff; }
+  a:hover text, a:focus-visible text { fill: #fff; }
+  a:focus-visible { outline: 2px solid #fff; }
+</style>

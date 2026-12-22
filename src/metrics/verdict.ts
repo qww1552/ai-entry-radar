@@ -8,7 +8,8 @@
  *        - 구간이 임계값에 걸침 → 2차로
  *   2차: HHI 추세 기울기의 신뢰구간이 0을 포함하지 않을 때만 방향을 쓴다 (+ 집중 진행, − 집중 완화)
  *   둘 다 아니면 판정 보류 (AI 구도 불명확)
- * 수요 축: 최근 8주 평균 / 직전 8주 평균 − 1 > 임계값 이면 "수요 증가"
+ * 수요 축: 최근 8주 평균 / 직전 8주 평균 − 1 > 임계값 이면 "수요 증가".
+ *        단, 작년 같은 시기에도 그만큼 올랐다면(seasonalOnly) 계절 요인으로 보고 증가로 치지 않는다.
  */
 import type { DemandMetrics } from "./demand";
 import type { Trend } from "./aiMetrics";
@@ -73,7 +74,7 @@ export function decide(input: VerdictInput, th: Thresholds): VerdictResult {
   if (!input.demand || !input.demand.sufficient || input.demand.growth8w === null) {
     reasons.push(input.demand?.insufficientReason ?? "수요 데이터가 없습니다");
   } else {
-    demandUp = input.demand.growth8w > th.demandGrowthMin;
+    demandUp = input.demand.growth8w > th.demandGrowthMin && !input.demand.seasonalOnly;
   }
 
   if (reasons.length > 0 || aiState === "unclear" || demandUp === null) {
@@ -86,13 +87,13 @@ export function decide(input: VerdictInput, th: Thresholds): VerdictResult {
 }
 
 export const VERDICT_LABEL: Record<Verdict, string> = {
-  open: "열린 창", closing: "닫히는 창", cooling: "식는 시장", locked: "굳은 시장", hold: "판정 보류",
+  open: "진입 기회", closing: "강자 선점", cooling: "수요 대기", locked: "진입 장벽", hold: "판정 보류",
 };
 
 export const VERDICT_LINE: Record<Verdict, string> = {
-  open: "수요는 늘고 있고, AI 답변 속 브랜드 구도는 아직 정해지지 않았습니다.",
-  closing: "수요는 늘고 있지만, AI 답변은 소수 브랜드 쪽으로 모여 있습니다.",
-  cooling: "AI 답변 구도는 유동적이지만, 수요가 늘고 있지 않습니다.",
-  locked: "수요 증가가 없고, AI 답변은 소수 브랜드에 모여 있습니다.",
-  hold: "데이터가 충분하지 않아 판정하지 않았습니다.",
+  open: "수요가 늘고 있고, AI 답변에 뚜렷한 강자가 없어요.",
+  closing: "수요는 늘고 있지만, AI 답변이 소수 브랜드에 몰려 있어요.",
+  cooling: "AI 답변에 뚜렷한 강자는 없지만, 수요 증가가 기준에 못 미쳐요.",
+  locked: "수요 증가가 기준에 못 미치고, AI 답변도 소수 브랜드에 몰려 있어요.",
+  hold: "근거가 기준에 걸쳐 있거나 부족해서 판정을 미뤘어요.",
 };

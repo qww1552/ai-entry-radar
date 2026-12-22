@@ -139,7 +139,19 @@ describe("수요", () => {
     const d = demandMetrics(periods.map((week, i) => ({ week, ratio: r[i] })), { growthThreshold: 0.1 });
     expect(d.growth8w).toBeCloseTo(1);
     expect(d.seasonalFlag).toBe(true);
+    expect(d.seasonAdjusted8w).toBeCloseTo(0);
+    expect(d.seasonalOnly).toBe(true);
     expect(d.sufficient).toBe(true);
+  });
+  it("작년보다 기준 넘게 더 올랐으면 계절 요인으로 보지 않는다", () => {
+    const at = (thisYear: number, lastYear: number) => demandMetrics(periods.map((week, i) => {
+      const fromEnd = periods.length - 1 - i;
+      return { week, ratio: fromEnd < 8 ? thisYear : fromEnd >= 52 && fromEnd < 60 ? lastYear : 10 };
+    }), { growthThreshold: 0.1 });
+    expect(at(20, 15).seasonalFlag).toBe(true);
+    expect(at(20, 15).seasonalOnly).toBe(false);
+    expect(at(15, 15).seasonalOnly).toBe(true);
+    expect(at(13, 5).seasonalOnly).toBe(false); // 작년에 내렸으면 거르지 않는다
   });
   it("최근 16주에 빈 주가 있으면 부족", () => {
     const d = demandMetrics(periods.map((week, i) => ({ week, ratio: i === 65 ? 0 : 10 })), { growthThreshold: 0.1 });
@@ -153,13 +165,18 @@ describe("판정", () => {
     answersThisWeek: 48, levelWeeks: 4,
     level: { eff: 20, ci: [17, 23] },
     trend: { slope: 0.001, ciLow: -0.002, ciHigh: 0.004, nWeeks: 8, questions: 8, weeks: [] },
-    demand: { growth8w: 0.2, slope8w: 0.01, yoy: 0.1, lastYearGrowth8w: 0, seasonalFlag: false, sufficient: true, insufficientReason: null, recent8: 20, prev8: 16 },
+    demand: { growth8w: 0.2, slope8w: 0.01, yoy: 0.1, lastYearGrowth8w: 0, seasonalFlag: false, seasonAdjusted8w: 0.2, seasonalOnly: false, sufficient: true, insufficientReason: null, recent8: 20, prev8: 16 },
     matchQuality: "exact", runFailed: false, majorVersionBreak: false,
   };
-  it("수요 증가 + 분산 = 열린 창", () => expect(decide(base, th).verdict).toBe("open"));
-  it("수요 증가 + 집중 = 닫히는 창", () => expect(decide({ ...base, level: { eff: 8, ci: [6, 10] } }, th).verdict).toBe("closing"));
-  it("수요 정체 + 분산 = 식는 시장", () => expect(decide({ ...base, demand: { ...base.demand!, growth8w: 0.02 } }, th).verdict).toBe("cooling"));
-  it("수요 정체 + 집중 = 굳은 시장", () => expect(decide({ ...base, level: { eff: 8, ci: [6, 10] }, demand: { ...base.demand!, growth8w: -0.2 } }, th).verdict).toBe("locked"));
+  it("수요 증가 + 분산 = 진입 기회", () => expect(decide(base, th).verdict).toBe("open"));
+  it("수요 증가 + 집중 = 강자 선점", () => expect(decide({ ...base, level: { eff: 8, ci: [6, 10] } }, th).verdict).toBe("closing"));
+  it("수요 정체 + 분산 = 수요 대기", () => expect(decide({ ...base, demand: { ...base.demand!, growth8w: 0.02 } }, th).verdict).toBe("cooling"));
+  it("수요 정체 + 집중 = 진입 장벽", () => expect(decide({ ...base, level: { eff: 8, ci: [6, 10] }, demand: { ...base.demand!, growth8w: -0.2 } }, th).verdict).toBe("locked"));
+  it("계절 요인뿐인 증가는 수요 증가로 치지 않는다", () => {
+    const r = decide({ ...base, demand: { ...base.demand!, seasonalFlag: true, seasonalOnly: true } }, th);
+    expect(r.demandUp).toBe(false);
+    expect(r.verdict).toBe("cooling");
+  });
   it("구간이 임계값에 걸치고 추세도 불명확하면 보류", () => {
     const r = decide({ ...base, level: { eff: 15, ci: [12, 18] } }, th);
     expect(r.verdict).toBe("hold");

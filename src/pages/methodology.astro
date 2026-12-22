@@ -10,16 +10,16 @@ const feed = await loadFeed();
 const th = loadThresholds();
 const mapping = loadMapping();
 ---
-<Base title="방법론·한계" asOfWeek={feed.asOfWeek} image="methodology">
-  <h1>방법론과 한계</h1>
-  <p class="muted">이 페이지의 모든 지표와 판정은 GenRank.com이 발표한 값이 아니라, 이 서비스가 GenRank.com API와 네이버 데이터랩(쇼핑인사이트) 응답으로 직접 계산한 값입니다. 계산 코드와 설정 파일은 <a href="https://github.com/qww1552/ai-entry-radar">GitHub</a>에 공개되어 있습니다.</p>
+<Base title="계산 방법과 한계" asOfWeek={feed.asOfWeek} image="methodology">
+  <div slot="hero" class="mhero"><h1>계산 방법과 한계</h1>
+  <p>이 페이지의 모든 지표와 판정은 GenRank.com이 발표한 값이 아니라, 이 서비스가 GenRank.com API와 네이버 데이터랩(쇼핑인사이트) 응답으로 직접 계산한 값입니다. 계산 코드와 설정 파일은 <a href="https://github.com/qww1552/ai-entry-radar">GitHub</a>에 공개되어 있습니다.</p></div>
 
-  <nav class="card toc small" aria-label="목차">
+  <nav class="toc" aria-label="목차">
     <a href="#question">무엇을 묻나</a> · <a href="#data">데이터</a> · <a href="#ai">AI 지표</a> · <a href="#demand">수요 지표</a> · <a href="#verdict">판정 규칙</a> · <a href="#hold">판정 보류</a> · <a href="#thresholds">임계값</a> · <a href="#knows">알 수 있는 것·없는 것</a> · <a href="#mapping">카테고리 매핑</a> · <a href="#tools">사용한 도구</a>
   </nav>
 
   <h2 id="question">무엇을 묻나</h2>
-  <p>"수요가 늘고 있는 이 카테고리에서, AI 채널의 브랜드 구도는 아직 열려 있나?" AI는 네이버 검색, 쇼핑몰, SNS 같은 여러 채널 중 하나입니다. 이 서비스는 시장 전체의 진입 장벽이 아니라 <strong>AI 채널에서의 진입 장벽</strong>만 봅니다. 해석의 기본 문장은 "늘어난 수요가 AI라는 창구를 거칠 때, 어떤 브랜드 쪽으로 안내될 가능성이 큰가"입니다.</p>
+  <p>"수요가 늘고 있는 이 카테고리에서, AI 답변에 아직 뚜렷한 강자가 없나?" AI는 네이버 검색, 쇼핑몰, SNS 같은 여러 채널 중 하나입니다. 이 서비스는 시장 전체의 경쟁이 아니라 <strong>AI 답변 안의 브랜드 구도</strong>만 봅니다. 해석의 기본 문장은 "늘어난 수요가 AI라는 창구를 거칠 때, 어떤 브랜드 쪽으로 안내될 가능성이 큰가"입니다.</p>
 
   <h2 id="data">데이터와 수집</h2>
   <ul>
@@ -40,7 +40,7 @@ const mapping = loadMapping();
       <tr><td>언급 수 c<sub>i</sub></td><td>브랜드 i가 언급된 답변 수 (한 답변에 같은 브랜드 제품이 여럿 나와도 1). 가중 버전은 답변마다 GenRank <code>/models</code>의 서비스 가중치를 곱함</td><td>원시 건수</td></tr>
       <tr><td>점유율 s<sub>i</sub></td><td>c<sub>i</sub> / Σ c</td><td>AI 답변 안에서의 비중 (시장 점유율 아님)</td></tr>
       <tr><td>HHI</td><td>Σ s<sub>i</sub>² (0~1)</td><td>소수 브랜드 쏠림 정도</td></tr>
-      <tr><td><strong>실효 브랜드 수</strong></td><td>1 / HHI</td><td>"AI가 실질적으로 부르는 브랜드 수". 판정의 1차 기준</td></tr>
+      <tr><td><strong>실효 브랜드 수</strong></td><td>1 / HHI</td><td>AI가 고루 언급한 브랜드가 몇 개인 셈인지. 화면의 "AI가 언급한 브랜드 ○개"가 이 값이며, 판정의 1차 기준</td></tr>
       <tr><td>CR3</td><td>상위 3개 점유율 합</td><td>상위권 독점도</td></tr>
       <tr><td>4주 수준</td><td>최근 4주 답변을 합쳐 계산한 실효 브랜드 수 + 95% 신뢰구간</td><td>한 주 답변이 30~48건이라 주별 값은 흔들림. 판정은 4주 합으로</td></tr>
       <tr><td>신뢰구간</td><td>주차별로 층을 나눠 답변 단위로 복원추출 {th.bootstrapIterations}회 (시드 {th.bootstrapSeed} 고정), 기본(역백분위) 부트스트랩 구간</td><td>재추출 때 같은 답변이 중복되면 다양성이 낮게 나오는 편향을 1차 보정</td></tr>
@@ -58,22 +58,29 @@ const mapping = loadMapping();
     <tbody>
       <tr><td>수요 증가율</td><td>최근 8주 평균 / 직전 8주 평균 − 1 (같은 요청 안의 값, 여러 분야 코드나 키워드는 주별로 합산)</td></tr>
       <tr><td>전년 동기 대비</td><td>최근 8주 평균 / 52주 전 같은 8주 평균 − 1</td></tr>
-      <tr><td>계절성 플래그</td><td>최근 8주 증가율이 기준을 넘고, 작년 같은 시기에도 기준 이상 올랐으면 "계절적 증가 가능성" 표시 (판정은 바꾸지 않음)</td></tr>
+      <tr><td>계절 요인 거르기</td><td>작년 같은 시기에도 기준을 넘게 올랐다면, 작년 증가를 뺀 증가율 (1 + 올해) / (1 + 작년) − 1 이 {signedPct(th.demandGrowthMin)}를 넘을 때만 수요 증가로 봅니다. 넘지 못하면 "계절 요인"으로 표시하고 증가로 치지 않습니다</td></tr>
+      <tr><td>세부 품목 수요</td><td>카테고리마다 품목 키워드를 5개까지 한 번에 받아 같은 식으로 계산합니다 (<code>data/sub_items.csv</code>). 최근 16주에 빈 주가 있거나 지수가 1 미만이면 숫자를 내지 않습니다</td></tr>
     </tbody>
   </table></div>
+
+  <ul class="small">
+    <li>계절 요인은 작년 한 해와만 비교합니다. 그래서 올해 증가를 깎는 데만 쓰고, 작년에 내렸다고 올해 증가를 부풀리지는 않습니다.</li>
+    <li>세부 품목에는 판정을 내리지 않습니다. 한 품목을 묻는 GenRank 질문이 1~2개라 한 주 답변이 6~12건뿐이고, 최소 표본 {th.minAnswersPerWeek}건에 못 미치기 때문입니다.</li>
+  </ul>
 
   <h2 id="verdict">판정 규칙 (2×2)</h2>
   <div class="table-wrap"><table class="quad">
     <thead><tr><th></th><th>AI 답변이 여러 브랜드로 분산</th><th>AI 답변이 소수 브랜드에 집중</th></tr></thead>
     <tbody>
-      <tr><th>수요 증가</th><td><strong>열린 창</strong>: 수요는 늘고 있고, AI 답변 속 브랜드 구도는 아직 정해지지 않았습니다.</td><td><strong>닫히는 창</strong>: 수요는 늘고 있지만, AI 답변은 소수 브랜드 쪽으로 모여 있습니다.</td></tr>
-      <tr><th>수요 정체·감소</th><td><strong>식는 시장</strong>: AI 답변 구도는 유동적이지만, 수요가 늘고 있지 않습니다.</td><td><strong>굳은 시장</strong>: 수요 증가가 없고, AI 답변은 소수 브랜드에 모여 있습니다.</td></tr>
+      <tr><th>수요 증가</th><td><strong>진입 기회</strong>: 수요는 늘고 있고, AI 답변 속 브랜드 구도는 아직 정해지지 않았습니다.</td><td><strong>강자 선점</strong>: 수요는 늘고 있지만, AI 답변은 소수 브랜드 쪽으로 모여 있습니다.</td></tr>
+      <tr><th>수요 증가 없음</th><td><strong>수요 대기</strong>: AI 답변 구도는 유동적이지만, 수요가 늘고 있지 않습니다.</td><td><strong>진입 장벽</strong>: 수요 증가가 없고, AI 답변은 소수 브랜드에 모여 있습니다.</td></tr>
     </tbody>
   </table></div>
   <ol>
     <li><strong>AI 축 1차 (4주 수준)</strong>: 최근 4주 실효 브랜드 수의 95% 구간 하한이 {th.effBrandsOpenMin} 이상이면 분산, 상한이 {th.effBrandsOpenMin} 미만이면 집중.</li>
     <li><strong>AI 축 2차 (추세)</strong>: 구간이 기준에 걸칠 때만, HHI 추세의 95% 구간이 0을 포함하지 않으면 그 방향(+ 집중, − 분산)을 씁니다. 둘 다 아니면 판정 보류.</li>
-    <li><strong>수요 축</strong>: 수요 증가율이 {signedPct(th.demandGrowthMin)}보다 크면 수요 증가.</li>
+    <li><strong>수요 축</strong>: 수요 증가율이 {signedPct(th.demandGrowthMin)}보다 크고 계절 요인이 아니면 수요 증가.</li>
+    <li><strong>첫 화면의 순서</strong>: 수요 증가율이 기준에 모자란 폭과, 브랜드 수 구간 하한이 기준에 모자란 비율을 더해 작은 순으로 보여줍니다. 판정과는 별개인 보기용 순서입니다.</li>
   </ol>
 
   <h2 id="hold">판정 보류 (기본값이 보류)</h2>
@@ -128,12 +135,18 @@ const mapping = loadMapping();
   <ul>
     <li>Claude Code (Anthropic): 데이터 수집 배치, 지표·판정 코드, 화면 코드, 문서 작성 보조. 설계 결정과 검토는 사람이 했습니다.</li>
     <li>오픈소스: Astro, Drizzle ORM(스키마·마이그레이션), Vitest, Wrangler, tsx, resvg-js (각 라이선스를 따름)</li>
-    <li>공유 그림의 글꼴: Pretendard (SIL Open Font License 1.1)</li>
+    <li>글꼴: Pretendard (SIL Open Font License 1.1)</li>
     <li>데이터: GenRank.com API (출처: GenRank.com), 네이버 데이터랩 쇼핑인사이트 (NAVER API HUB)</li>
   </ul>
 </Base>
 <style>
-  .toc { margin: 12px 0; line-height: 2; }
+  .mhero { padding: 28px 0 48px; }
+  .mhero h1 { font-size: clamp(32px, 4vw, 46px); }
+  .mhero p { max-width: 760px; color: var(--on-deep); }
+  .mhero a { color: var(--mint); }
+  .toc { margin: 32px 0 0; line-height: 2.2; }
+  p, li { max-width: 860px; }
+  li { margin: 6px 0; }
   .quad td { width: 42%; }
   h2 { scroll-margin-top: 12px; }
 </style>

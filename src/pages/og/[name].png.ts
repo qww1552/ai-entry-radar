@@ -4,9 +4,8 @@ import { loadFeed } from "@/data/load";
 import { categoryImage, siteImage } from "@/lib/og";
 
 const SITE_PAGES: Record<string, string[]> = {
-  home: ["이 카테고리, AI 채널의", "브랜드 구도는 아직 열려 있을까?"],
-  map: ["수요가 느는 카테고리,", "AI 답변이 퍼진 카테고리"],
-  methodology: ["판정은 이렇게 계산합니다:", "공식, 기준, 한계"],
+  home: ["수요는 느는데, AI 답변에", "아직 강자가 없는 카테고리"],
+  methodology: ["판정은 이렇게 계산해요", "공식, 기준, 한계"],
 };
 
 export async function getStaticPaths() {

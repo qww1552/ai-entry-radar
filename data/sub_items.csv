@@ -1,0 +1,79 @@
+genrank_key,label,naver_cid,naver_keyword,question_slugs
+products-home-vacuums,로봇청소기,50000003,로봇청소기,home-vacuums-best-robot-vacuum
+products-home-vacuums,무선청소기,50000003,무선청소기,home-vacuums-best-cordless-stick;home-vacuums-best-cordless-stick-2
+products-home-vacuums,물걸레청소기,50000003,물걸레청소기,home-vacuums-best-wet-dry-mop
+products-home-vacuums,침구청소기,50000003,침구청소기,home-vacuums-best-bed-cleaning
+products-home-vacuums,핸디청소기,50000003,핸디청소기,home-vacuums-transactional-cordless-stick
+products-home-air,공기청정기,50000003,공기청정기,air-purifiers-offer-value-money-ko;home-air-best-large-space;home-air-best-pet
+products-home-air,제습기,50000003,제습기,home-air-best-humidity
+products-home-air,온수매트,50000003,온수매트,home-air-best-heating
+products-home-air,창문형 에어컨,50000003,창문형에어컨,home-air-best-portable
+products-home-air,서큘레이터,50000003,서큘레이터,home-air-best-fan
+products-electronics-audio,무선 이어폰,50000003,무선이어폰,electronics-audio-best-general
+products-electronics-audio,블루투스 이어폰,50000003,블루투스이어폰,electronics-audio-best-general-2
+products-electronics-audio,헤드폰,50000003,헤드폰,headphones-sound-quality-ko
+products-electronics-audio,노이즈 캔슬링 헤드폰,50000003,노이즈캔슬링헤드폰,noise-cancelling-headphones-available-ko
+products-electronics-speakers,블루투스 스피커,50000003,블루투스스피커,electronics-speakers-best-general
+products-electronics-speakers,사운드바,50000003,사운드바,soundbars-home-theater-setups-ko
+products-electronics-speakers,턴테이블,50000003,턴테이블,electronics-speakers-best-general-2
+products-electronics-computers,노트북,50000003,노트북,budget-laptops-strong-performance-ko;laptops-everyday-productivity-ko
+products-electronics-computers,게이밍 노트북,50000003,게이밍노트북,electronics-computers-best-general-2
+products-electronics-computers,미니 PC,50000003,미니PC,electronics-computers-best-general-4
+products-electronics-computers,일체형 PC,50000003,일체형PC,electronics-computers-best-general-3
+products-electronics-peripherals,기계식 키보드,50000003,기계식키보드,electronics-peripherals-best-general-2
+products-electronics-peripherals,무소음 키보드,50000003,무소음키보드,electronics-peripherals-best-general
+products-electronics-peripherals,버티컬 마우스,50000003,버티컬마우스,electronics-peripherals-best-general-3
+products-electronics-tvs,TV,50000003,TV,budget-tvs-great-performance-ko;tvs-picture-quality-ko
+products-electronics-tvs,모니터,50000003,모니터,electronics-tvs-best-general;electronics-tvs-best-general-3
+products-electronics-tvs,이동식 TV,50000003,이동식TV,electronics-tvs-best-general-4
+products-electronics-wearables,스마트워치,50000003,스마트워치,electronics-wearables-best-general;electronics-wearables-best-general-3
+products-electronics-wearables,스마트링,50000003,스마트링,electronics-wearables-best-general-2
+products-electronics-wearables,스마트밴드,50000003,스마트밴드,electronics-wearables-best-general-4
+products-home-coffee-machines,캡슐 커피머신,50000003,캡슐커피머신,home-coffee-machines-transactional-capsule
+products-home-coffee-machines,전자동 커피머신,50000003,전자동커피머신,home-coffee-machines-best-fully-automatic
+products-home-coffee-machines,반자동 커피머신,50000003,반자동커피머신,home-coffee-machines-best-semi-automatic
+products-home-coffee-machines,드립 커피머신,50000003,드립커피머신,home-coffee-machines-best-drip-filter
+products-home-appliances-small,에어프라이어,50000003,에어프라이어,home-appliances-small-best-air-fryer;home-appliances-small-transactional-air-fryer
+products-home-appliances-small,음식물처리기,50000003,음식물처리기,home-appliances-small-best-food-disposer;home-appliances-small-best-food-disposer-2
+products-home-appliances-small,믹서기,50000003,믹서기,home-appliances-small-best-blender
+products-home-appliances-small,착즙기,50000003,착즙기,home-appliances-small-best-juicer
+products-home-appliances-small,전기압력밥솥,50000003,전기압력밥솥,home-appliances-small-best-rice-cooker
+products-home-appliances-major,김치냉장고,50000003,김치냉장고,home-appliances-major-best-kimchi-refrigerator
+products-home-appliances-major,인덕션,50000003,인덕션,home-appliances-major-best-induction
+products-home-appliances-major,세탁기,50000003,세탁기,home-appliances-major-best-washing-machine
+products-home-appliances-major,식기세척기,50000003,식기세척기,home-appliances-major-best-dishwasher
+products-home-appliances-major,의류관리기,50000003,의류관리기,home-appliances-major-best-clothing-care
+products-home-water-purifiers,얼음정수기,50000003,얼음정수기,home-water-purifiers-best-general-2
+products-home-water-purifiers,직수 정수기,50000003,직수정수기,home-water-purifiers-best-general-3
+products-home-water-purifiers,냉온정수기,50000003,냉온정수기,home-water-purifiers-best-general-5
+products-beauty-devices,드라이기,50000003,드라이기,beauty-devices-best-hair-dryer
+products-beauty-devices,고데기,50000003,고데기,beauty-devices-best-hair-iron
+products-beauty-devices,LED 마스크,50000003,LED마스크,beauty-devices-best-led-mask
+products-beauty-devices,갈바닉 기기,50000003,갈바닉,beauty-devices-best-galvanic
+products-beauty-oral,치약,50000008,치약,beauty-oral-best-whitening-toothpaste;beauty-oral-best-gum-care
+products-beauty-oral,치실,50000008,치실,beauty-oral-best-dental-floss
+products-beauty-oral,구강청결제,50000008,구강청결제,beauty-oral-best-mouthwash
+products-beauty-suncare,선스틱,50000002,선스틱,beauty-suncare-best-sun-stick
+products-beauty-suncare,톤업 선크림,50000002,톤업선크림,beauty-suncare-best-tone-up
+products-beauty-suncare,무기자차 선크림,50000002,무기자차선크림,beauty-suncare-best-physical-chemical
+products-beauty-suncare,워터프루프 선크림,50000002,워터프루프선크림,beauty-suncare-best-waterproof
+products-health-sports-nutrition,프로틴,50000006,프로틴,health-sports-nutrition-best-general
+products-health-sports-nutrition,단백질 보충제,50000006,단백질보충제,health-sports-nutrition-best-protein-powder
+products-health-sports-nutrition,단백질 음료,50000006,단백질음료,health-sports-nutrition-best-protein-drink
+products-health-sports-nutrition,크레아틴,50000006,크레아틴,health-sports-nutrition-best-creatine
+products-health-massage,안마의자,50000008,안마의자,health-massage-best-massage-chair;health-massage-transactional-massage-chair
+products-health-massage,마사지건,50000008,마사지건,massage-guns-offer-value-money-ko
+products-health-massage,종아리 마사지기,50000008,종아리마사지기,health-massage-best-leg-massager
+products-health-massage,목 어깨 마사지기,50000008,목어깨마사지기,health-massage-best-neck-shoulder
+products-baby-diapering,팬티형 기저귀,50000005,팬티기저귀,baby-diapering-best-pant-type
+products-baby-diapering,신생아 기저귀,50000005,신생아기저귀,baby-diapering-best-newborn
+products-baby-diapering,밤기저귀,50000005,밤기저귀,baby-diapering-best-overnight
+products-baby-diapering,아기 물티슈,50000005,아기물티슈,baby-diapering-best-safe-wipes;baby-diapering-best-thick-wipes
+products-baby-strollers,휴대용 유모차,50000005,휴대용유모차,lightweight-strollers-travel-ko
+products-baby-strollers,절충형 유모차,50000005,절충형유모차,baby-strollers-best-strollers
+products-baby-strollers,디럭스 유모차,50000005,디럭스유모차,baby-strollers-best-strollers-2
+products-baby-strollers,회전형 카시트,50000005,회전형카시트,baby-strollers-best-car-seats
+products-baby-strollers,주니어 카시트,50000005,주니어카시트,baby-strollers-best-safety-and-installation
+products-pets-cat-food,습식 사료,50000008,고양이습식사료,pets-cat-food-best-wet-food
+products-pets-cat-food,고양이 간식,50000008,고양이간식,pets-cat-food-best-cat-treats
+products-pets-cat-food,짜먹는 간식,50000008,츄르,pets-cat-food-transactional-cat-treats
