@@ -76,12 +76,12 @@ const trendText = tw.slope === null ? "계산 불가" : `${f4(tw.slope)}/주 [${
   {r.subItems.length > 0 && (
     <section>
       <h2 id="items">품목별 쇼핑 수요</h2>
-      <p class="sub">{r.name} 안의 품목별 쇼핑 클릭이에요. 품목 하나를 묻는 AI 답변은 적어서 판정은 내리지 않아요.</p>
+      <p class="sub">{r.name} 안의 품목별 쇼핑 클릭이에요. 품목 하나를 묻는 AI 답변은 적어서 판정은 내리지 않아요. 품목 이름을 누르면 진입 검토안이 열려요.</p>
       <table class="items">
         <thead><tr><th>품목</th><th>쇼핑 클릭 1년</th><th>최근 8주</th><th>AI 1위 브랜드</th></tr></thead>
         <tbody>{r.subItems.map((s) => (
           <tr>
-            <th scope="row">{s.label}</th>
+            <th scope="row">{s.gaps && s.topBrand ? <a href={`/item/${s.questionSlugs[0]}/`}>{s.label}</a> : s.label}</th>
             <td class="spark">{s.metrics.sufficient && <Spark values={s.series} />}</td>
             <td class="g">{s.metrics.sufficient ? <><strong class:list={{ up: s.metrics.growth8w! > th.demandGrowthMin && !s.metrics.seasonalOnly }}>{signedPct(s.metrics.growth8w, 1)}</strong>{s.metrics.seasonalOnly && <small>작년에도 {signedPct(s.metrics.lastYearGrowth8w)}, 계절 요인</small>}</> : <span class="muted">클릭이 적어 계산하지 않았어요</span>}</td>
             <td class="b">{s.topBrand ? <>{brandLink(s.topBrand) ? <a {...brandLink(s.topBrand)}>{s.topBrand}</a> : s.topBrand} <small>답변 {s.answers}건 중 {s.topBrandAnswers}건</small></> : "–"}</td>

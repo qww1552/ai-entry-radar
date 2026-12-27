@@ -1,0 +1,208 @@
+---
+/**
+ * 진입 검토안. 품목을 고르면 단골 브랜드가 빠진 답변, 그 답변이 인용한 출처, 붙여 넣을 문서가 한 번에 바뀐다.
+ * 첫 품목은 HTML 에 들어 있고, 다른 품목은 고를 때 그 품목 페이지(/item/…/)를 받아 [data-plan-body] 만 갈아 끼운다.
+ */
+import { shortWeek, signedPct } from "@/lib/format";
+import { brandLink, genrankQuestionUrl } from "@/lib/genrank";
+import { gapLine, missingBySlot, NO_SOURCE, planGroups, planMemo, planSources, siteLabel, slotLabel, sourceLine, sourceTodo, typeLabel, widerItems, type PlanItem } from "@/lib/plan";
+interface Props { item: PlanItem; all: PlanItem[]; risingIds: string[]; swap?: boolean }
+const { item, all, risingIds, swap = false } = Astro.props;
+const { r, s, id } = item;
+const g = s.gaps, miss = g.missing.length;
+const slots = missingBySlot(g), latest = slots.filter((x) => x.latest);
+const sources = planSources(g);
+const memo = planMemo(item, new URL(`/item/${id}/`, Astro.site).href);
+const picked = sources.filter((x) => x.picked).map((x) => sourceLine(x, miss));
+const text = [memo.head, ...(picked.length ? picked : [NO_SOURCE]), memo.tail].join("\n");
+const wider = miss / s.answers <= 0.1 ? widerItems(item, all) : [];
+---
+<section class="plan" id="plan" data-plan data-swap={swap ? "" : undefined}>
+  <div class="top">
+    <div>
+      <h2>품목을 고르면 진입 검토안이 완성돼요</h2>
+      <p class="sub">가장 자주 나오는 브랜드가 빠진 AI 답변을 찾아, 어떤 질문과 출처를 노릴지 정리해요.</p>
+    </div>
+    <label><span>검토할 품목</span>
+      <select data-pick autocomplete="off">
+        {planGroups(all, risingIds).map((o) => <optgroup label={o.label}>{o.items.map((x) => <option value={x.id} selected={x.id === id}>{x.s.label}</option>)}</optgroup>)}
+      </select>
+    </label>
+  </div>
+  <p class="state" role="status" data-state hidden><span></span> <button type="button" class="btn line" data-retry hidden>다시 받기</button></p>
+  <div class="body" data-plan-body>
+    <div class="ev">
+      <h3>{miss ? <>{s.label} 답변 {s.answers}번 중 <em>{miss}번</em>은 {s.topBrand} 없이 나왔어요</> : <>{s.label} 답변 {s.answers}번 모두에 {s.topBrand} 언급이 있어요</>}</h3>
+      <p class="sub">{gapLine(item)}{latest.length > 0 && ` ${shortWeek(r.asOfWeek)} 주에도 빠뜨린 AI: ${latest.map((x) => x.label).join(", ")}.`}</p>
+      {wider.length > 0 && <p class="wider">틈이 더 큰 품목: {wider.map((x, i) => <>{i > 0 && ", "}<a href={`/item/${x.id}/`} data-item={x.id}>{x.s.label}</a> ({x.s.answers}번 중 {x.s.gaps.missing.length}번)</>)}</p>}
+      <table class="grid">
+        <caption class="sr">AI 서비스와 주차별로 {s.topBrand} 언급이 빠진 답변 수</caption>
+        <thead><tr><th>AI</th>{g.weeks.map((w) => <th>{shortWeek(w)}</th>)}</tr></thead>
+        <tbody>{g.grid.map((row) => (
+          <tr><th scope="row">{slotLabel(row.slot)}</th>{row.cells.map(([hit, total]) => (
+            <td>{total === 0 ? <span class="none">–</span> : hit === total ? <span class="hit"><span class="sr">언급</span></span> : <span class="miss">{total > 1 ? `${total - hit}번 빠짐` : "빠짐"}</span>}</td>
+          ))}</tr>
+        ))}</tbody>
+      </table>
+      <p class="q">{s.questionSlugs.map((q, i) => <>{i > 0 && <br />}<a href={genrankQuestionUrl(q)}>{r.openQuestions.find((x) => x.slug === q)?.text ?? s.label}</a></>)} <span class="muted">GenRank.com 원본, {shortWeek(r.asOfWeek)} 주까지 4주</span></p>
+
+      {miss > 0 && (
+        <>
+          <h3>대신 나온 브랜드</h3>
+          {g.brands.length ? (
+            <p>{g.brands.slice(0, 6).map((b, i) => { const l = brandLink(r, b.brand); return <>{i > 0 && ", "}<span class="nw">{l ? <a {...l}>{b.brand}</a> : b.brand} {b.answers}번</span></>; })}</p>
+          ) : <p class="muted">빠진 답변은 브랜드를 하나도 언급하지 않았어요.</p>}
+          {sources.length > 0 && (
+            <fieldset>
+              <legend>먼저 나와야 할 출처</legend>
+              <p class="sub">{s.topBrand} 없이 나온 답변이 인용한 곳이에요. 고른 곳만 검토안에 들어가요.</p>
+              {sources.map((x) => (
+                <label class="src"><input type="checkbox" checked={x.picked} autocomplete="off" data-line={sourceLine(x, miss)} />
+                  <span><b>{siteLabel(x.domain)}</b> <span class="muted">{typeLabel(x.type)}, {miss}번 중 {x.answers}번 인용</span><small>{sourceTodo(x.type)}</small></span></label>
+              ))}
+            </fieldset>
+          )}
+        </>
+      )}
+    </div>
+    <div class="doc">
+      <label for="plan-text">{s.label} 진입 검토안 <span class="muted">바로 고쳐 쓸 수 있어요</span></label>
+      <textarea id="plan-text" rows="27" spellcheck="false" autocomplete="off" data-text data-empty={NO_SOURCE}>{text}</textarea>
+      <p class="act"><button type="button" class="btn" data-copy>검토안 복사하기</button><button type="button" class="btn line" data-save data-name={`진입 검토안 ${s.label}.txt`}>파일로 저장하기</button><a href={`/item/${id}/`}>이 품목 주소</a></p>
+      <p class="small" role="status" data-note></p>
+      <p class="small muted">쇼핑 클릭 {s.metrics.sufficient ? `최근 8주 ${signedPct(s.metrics.growth8w, 1)}` : "은 적어서 계산하지 않았어요"}. <a href={`/category/${r.key}/`}>{r.name} 판정 보기</a></p>
+    </div>
+  </div>
+</section>
+<script>
+  const root = document.querySelector<HTMLElement>("[data-plan]");
+  if (root) {
+    const pick = root.querySelector<HTMLSelectElement>("[data-pick]")!;
+    const state = root.querySelector<HTMLElement>("[data-state]")!, retry = root.querySelector<HTMLButtonElement>("[data-retry]")!;
+    const body = () => root.querySelector<HTMLElement>("[data-plan-body]")!;
+    const pages = new Map<string, string>();
+    let job = 0, shown = pick.value;
+
+    /** 고른 출처가 바뀌면 문서의 출처 부분만 바꾼다. 그 부분을 직접 고쳤으면 건드리지 않는다 */
+    let block = "";
+    const chosen = () => {
+      const area = body().querySelector<HTMLTextAreaElement>("[data-text]")!;
+      const lines = [...body().querySelectorAll<HTMLInputElement>("[data-line]:checked")].map((x) => x.dataset.line!);
+      return lines.length ? lines.join("\n") : area.dataset.empty!;
+    };
+    const ready = () => { block = chosen(); };
+    const note = (t: string) => { body().querySelector("[data-note]")!.textContent = t; };
+    const say = (t: string, failed = false) => {
+      state.hidden = !t; state.firstElementChild!.textContent = t; retry.hidden = !failed;
+      body().toggleAttribute("inert", !!t); body().classList.toggle("wait", !!t);
+    };
+
+    const show = async (id: string) => {
+      const mine = ++job;
+      pick.value = id;
+      if (id === shown) return say("");
+      let html = pages.get(id);
+      if (!html) {
+        say("검토안을 받는 중이에요.");
+        try {
+          const res = await fetch(`/item/${id}/`, { signal: AbortSignal.timeout(10000) });
+          if (!res.ok) throw new Error(String(res.status));
+          html = new DOMParser().parseFromString(await res.text(), "text/html").querySelector("[data-plan-body]")?.outerHTML;
+          if (!html) throw new Error("empty");
+          pages.set(id, html);
+        } catch {
+          if (mine === job) say(`${pick.selectedOptions[0].textContent} 검토안을 받지 못했어요. 인터넷 연결을 확인해 주세요.`, true);
+          return;
+        }
+      }
+      if (mine !== job) return;
+      body().outerHTML = html;
+      shown = id;
+      say("");
+      ready();
+    };
+
+    pick.addEventListener("change", () => {
+      if (root.dataset.swap === undefined) location.href = `/item/${pick.value}/`;
+      else show(pick.value);
+    });
+    retry.addEventListener("click", () => show(pick.value));
+    root.addEventListener("change", (e) => {
+      if (!(e.target as Element).matches("[data-line]")) return;
+      const area = body().querySelector<HTMLTextAreaElement>("[data-text]")!, next = chosen();
+      if (area.value.includes(block)) { area.value = area.value.replace(block, () => next); block = next; note(""); }
+      else note("출처 부분을 직접 고치셔서 그대로 뒀어요.");
+    });
+    root.addEventListener("click", async (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>("[data-copy], [data-save]");
+      if (!b) return;
+      const area = body().querySelector<HTMLTextAreaElement>("[data-text]")!;
+      if (b.dataset.save !== undefined) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\ufeff", area.value], { type: "text/plain;charset=utf-8" }));
+        a.download = b.dataset.name!;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        return note("파일로 저장했어요.");
+      }
+      try { await navigator.clipboard.writeText(area.value); note("복사했어요. 기획 문서에 붙여 넣으세요."); }
+      catch { area.focus(); area.select(); note("복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요."); }
+    });
+    // 첫 화면 안의 품목 링크는 화면을 옮기지 않고 여기서 연다
+    if (root.dataset.swap !== undefined) document.addEventListener("click", (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>("a[data-item]");
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      show(a.dataset.item!);
+      root.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      pick.focus({ preventScroll: true });
+    });
+    ready();
+  }
+</script>
+<style>
+  .plan { margin-top: 44px; padding-top: 20px; border-top: 1px solid var(--ink); scroll-margin-top: 0; }
+  .top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 10px 40px; margin-bottom: 20px; }
+  h2 { margin: 0; font-size: 22px; }
+  .top .sub { margin-bottom: 0; }
+  .top label span { display: block; margin-bottom: 4px; color: var(--sub); font-size: 13px; }
+  select { min-width: 260px; height: 46px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 0; background: #fff; color: var(--ink); font: inherit; font-size: 17px; font-weight: 600; }
+  .state { margin: 0 0 14px; padding: 10px 0; border-top: 1px solid var(--accent); border-bottom: 1px solid var(--accent); }
+  .body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 40px; align-items: start; }
+  .wait { opacity: .35; }
+  .ev h3 { margin: 26px 0 4px; font-size: 17px; line-height: 1.4; }
+  .ev h3:first-child { margin-top: 0; }
+  em { font-style: normal; color: var(--accent); }
+  .wider { margin: 0 0 10px; }
+  .grid { margin-top: 12px; table-layout: fixed; }
+  .grid th, .grid td { padding: 0; border: 0; vertical-align: middle; }
+  .grid thead th { padding-bottom: 4px; text-align: center; }
+  .grid tr th:first-child { width: 124px; text-align: left; font-size: 14px; font-weight: 400; }
+  .grid td { height: 30px; padding: 1px; }
+  .grid td > span { display: flex; align-items: center; justify-content: center; height: 28px; font-size: 13px; }
+  .hit { background: var(--ink); }
+  .miss { border: 1.5px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .none { color: var(--sub); }
+  .q { margin: 10px 0 0; font-size: 14px; }
+  .nw { white-space: nowrap; }
+  fieldset { margin: 26px 0 0; padding: 0; border: 0; min-width: 0; }
+  legend { padding: 0; font-size: 17px; font-weight: 600; }
+  .src { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
+  .src:hover { background: var(--side); }
+  .src input { width: 16px; height: 16px; margin: 0; accent-color: var(--ink); transform: translateY(2px); }
+  .src .muted { font-size: 14px; }
+  small { display: block; color: var(--sub); font-size: 14px; }
+  .doc label { display: block; margin-bottom: 6px; font-size: 17px; font-weight: 600; }
+  .doc label .muted { margin-left: 6px; font-size: 14px; font-weight: 400; }
+  textarea { display: block; width: 100%; padding: 16px 18px; border: 1px solid var(--edge); border-radius: 0; background: var(--side); color: var(--ink); font: inherit; font-size: 14px; line-height: 1.65; resize: vertical; }
+  .act { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 12px 0 0; }
+  @media (max-width: 1000px) { .body { grid-template-columns: minmax(0, 1fr); } .doc { margin-top: 28px; } }
+  @media (max-width: 860px) {
+    .plan { margin-top: 32px; }
+    h2 { font-size: 20px; }
+    .top label, select { width: 100%; }
+    .grid tr th:first-child { width: 112px; }
+    textarea { padding: 12px 14px; font-size: 16px; line-height: 1.55; }
+    .act .btn { flex: 1 1 140px; }
+  }
+</style>

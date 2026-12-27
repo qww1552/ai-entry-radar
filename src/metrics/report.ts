@@ -8,6 +8,7 @@ import { SLOTS, type Answer, type Slot } from "./answers";
 import { brandCounts, consensus, hhiTrend, pooledEff, ranked, weeklyMetrics, type Trend, type WeekMetrics } from "./aiMetrics";
 import { concentrationRatio, effectiveBrands, hhi } from "./concentration";
 import { combineGroups, demandMetrics, type DemandMetrics, type DemandPoint } from "./demand";
+import { gapReport, type GapReport } from "./gaps";
 import { decide, VERDICT_LABEL, VERDICT_LINE, type Verdict, type VerdictResult } from "./verdict";
 
 export interface CategoryInputs {
@@ -35,6 +36,8 @@ export interface SubItemReport {
   topBrand: string | null;
   topBrandAnswers: number;
   questionSlugs: string[];
+  /** 1위 브랜드가 빠진 답변의 자세한 내용. 예전 계산 결과에는 없다 */
+  gaps?: GapReport | null;
 }
 
 export interface Level {
@@ -252,7 +255,7 @@ export function buildReport(inp: CategoryInputs, th: ThresholdConfig): CategoryR
     const dm = demandMetrics(g.points, { growthThreshold: th.demandGrowthMin });
     const as = recent.filter((a) => s.questionSlugs.includes(a.question));
     const top = ranked(brandCounts(as, false))[0];
-    return [{ label: s.label, keyword: s.keyword, metrics: g.excluded ? { ...dm, sufficient: false, insufficientReason: "네이버 클릭이 너무 적습니다" } : dm, series: g.points.slice(-52).map((p) => p.ratio), answers: as.length, topBrand: top?.brand ?? null, topBrandAnswers: top?.count ?? 0, questionSlugs: s.questionSlugs }];
+    return [{ label: s.label, keyword: s.keyword, metrics: g.excluded ? { ...dm, sufficient: false, insufficientReason: "네이버 클릭이 너무 적습니다" } : dm, series: g.points.slice(-52).map((p) => p.ratio), answers: as.length, topBrand: top?.brand ?? null, topBrandAnswers: top?.count ?? 0, questionSlugs: s.questionSlugs, gaps: top ? gapReport(as, top.brand, cur.levelWeeks) : null }];
   }).sort((a, b) => Number(b.metrics.sufficient) - Number(a.metrics.sufficient) || (b.metrics.growth8w ?? -9) - (a.metrics.growth8w ?? -9));
 
   // 진입 경로: 인용 출처 유형 비중 (최근 4주)

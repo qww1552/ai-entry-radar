@@ -120,7 +120,7 @@ export async function computeAll(log: (m: string) => void = console.log): Promis
   // 화면에 나오는 브랜드만 원본 GenRank 페이지를 붙인다
   const pages = brandPagesOf(answersOf.values());
   for (const r of reports) {
-    const shown = [...r.topBrands, ...r.matrix.rows, ...r.newEntrants].map((b) => b.brand).concat(r.openQuestions.flatMap((q) => q.topBrand ?? []), r.subItems.flatMap((s) => s.topBrand ?? []));
+    const shown = [...r.topBrands, ...r.matrix.rows, ...r.newEntrants].map((b) => b.brand).concat(r.openQuestions.flatMap((q) => q.topBrand ?? []), r.subItems.flatMap((s) => [s.topBrand ?? [], (s.gaps?.brands ?? []).map((b) => b.brand)].flat()));
     r.brandPages = Object.fromEntries([...new Set(shown)].flatMap((b) => (pages.has(b) ? [[b, pages.get(b)!]] : [])));
   }
 

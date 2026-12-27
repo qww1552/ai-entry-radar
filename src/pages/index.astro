@@ -4,10 +4,12 @@ import BarList from "@/components/BarList.astro";
 import Check from "@/components/Check.astro";
 import DemandChart from "@/components/DemandChart.astro";
 import Finding from "@/components/Finding.astro";
+import Plan from "@/components/Plan.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
 import { pct, signedPct } from "@/lib/format";
 import { brandLink, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank";
+import { planItems } from "@/lib/plan";
 import { byDistance, distance, findingExamples, findingTitle, historyLine, homeHeadline, lastYearNote, REGULAR_SHARE, risingItems, shortName } from "@/lib/view";
 const feed = await loadFeed();
 const list = byDistance(feed.reports);
@@ -15,6 +17,8 @@ const near = list[0];
 const head = homeHeadline(list);
 const changed = list.filter((r) => r.previousVerdict && r.previousVerdict !== r.verdict);
 const rising = risingItems(list);
+const plans = planItems(list), risingIds = rising.map((x) => x.s.questionSlugs[0]);
+const firstPlan = plans.find((x) => x.id === (findingExamples(rising)[0]?.s.questionSlugs[0])) ?? plans[0];
 const finding = findingTitle(rising);
 const title = finding ?? (near ? `이번 주 ${head.title}` : "아직 계산된 판정이 없어요");
 const week = feed.asOfWeek && `${Number(feed.asOfWeek.slice(5, 7))}월 ${Number(feed.asOfWeek.slice(8, 10))}일 주`;
@@ -23,16 +27,17 @@ const nearTitle = near && (near.verdict === "open" ? `진입 기회: ${shortName
 <Base title={finding ?? "이번 주 판정"}>
   <div class="first">
     <h1>{title}</h1>
-    <p class="lead">다음에 낼 제품을 고르는 브랜드 담당자가, 품목을 정하기 전에 보는 화면이에요. 쇼핑 수요가 느는 품목과, 그 품목의 AI 답변에 자주 나오는 브랜드를 나란히 보여 줘요.</p>
+    <p class="lead">다음에 낼 제품을 고르는 브랜드 담당자가, 품목을 정하기 전에 보는 화면이에요. 수요가 느는 품목에서 단골 브랜드가 빠진 AI 답변을 찾아 진입 검토안까지 만들어 줘요.</p>
     {feed.error && <p class="notice">데이터를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>}
     {feed.stale && <p class="notice">이번 주 측정이 아직 반영되지 않았어요. 아래는 {feed.asOfWeek} 주 기준이에요.</p>}
     {!near && <p class="muted">주간 계산이 처음 끝나면 이곳에 카테고리별 판정이 표시돼요.</p>}
     {rising.length > 0 && (
       <>
-        <ul class="finds">{findingExamples(rising).map((x) => <Finding item={x} />)}</ul>
+        <ul class="finds">{findingExamples(rising).map((x) => <Finding item={x} plan={plans.some((p) => p.id === x.s.questionSlugs[0])} />)}</ul>
         <p class="basis">{week} 측정. 쇼핑 클릭은 최근 8주를 직전 8주와 견준 값이고, {lastYearNote(rising)} 단골 브랜드는 AI 6곳의 최근 4주 답변 가운데 {pct(REGULAR_SHARE)} 이상에 나온 브랜드예요. <a href="#rising">{rising.length}개 품목 모두 보기</a></p>
       </>
     )}
+    {firstPlan && <Plan item={firstPlan} all={plans} risingIds={risingIds} swap />}
   </div>
 
   {near && (
@@ -63,7 +68,7 @@ const nearTitle = near && (near.verdict === "open" ? `진입 기회: ${shortName
             <thead><tr><th>품목</th><th>카테고리</th><th class="num">8주 증감</th><th class="num y">작년 같은 때</th><th>AI 1위 브랜드</th><th>나온 답변 (GenRank.com 질문)</th></tr></thead>
             <tbody>{rising.map(({ r, s, regular }) => (
               <tr>
-                <th scope="row">{s.label}</th>
+                <th scope="row"><a href={`/item/${s.questionSlugs[0]}/`} data-item={s.questionSlugs[0]}>{s.label}</a></th>
                 <td class="c"><a href={`/category/${r.key}/#items`}>{shortName(r)}</a></td>
                 <td class="num">{signedPct(s.metrics.growth8w, 1)}</td>
                 <td class="num y"><span class="k">작년보다 </span>{signedPct(s.metrics.yoy, 1)}</td>
