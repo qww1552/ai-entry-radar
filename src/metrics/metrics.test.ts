@@ -8,7 +8,7 @@ import { decide, type Thresholds, type VerdictInput } from "./verdict";
 import { parseCsv } from "@/lib/csv";
 
 const ans = (week: string, slot: Slot, brands: string[], question = "q1", weight = 1): Answer =>
-  ({ week, question, slot, weight, brands, entities: [], citationTypes: [] });
+  ({ week, question, slot, weight, brands, entities: [], citationTypes: [], sources: [] });
 
 describe("csv", () => {
   it("따옴표 안 쉼표와 이스케이프", () => {

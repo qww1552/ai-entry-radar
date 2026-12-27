@@ -1,0 +1,28 @@
+---
+/** 품목마다 따로 열리는 진입 검토안 */
+import Base from "@/layouts/Base.astro";
+import Plan from "@/components/Plan.astro";
+import { loadFeed } from "@/data/load";
+import { gapLine, planItems, type PlanItem } from "@/lib/plan";
+import { risingItems, shortName } from "@/lib/view";
+import { signedPct } from "@/lib/format";
+
+export async function getStaticPaths() {
+  const { reports } = await loadFeed();
+  const all = planItems(reports), risingIds = risingItems(reports).map((x) => x.s.questionSlugs[0]);
+  return all.map((item) => ({ params: { id: item.id }, props: { item, all, risingIds } }));
+}
+interface Props { item: PlanItem; all: PlanItem[]; risingIds: string[] }
+const { item, all, risingIds } = Astro.props;
+const { r, s } = item, miss = s.gaps.missing.length;
+const line = `AI 답변 ${s.answers}번 중 ${s.topBrandAnswers}번에 ${s.topBrand} 언급이 있고, ${miss}번은 없어요.`;
+---
+<Base title={`${s.label} 진입 검토안`} description={`${s.label}: ${line} ${gapLine(item)} 노릴 질문과 출처를 정리했어요.`} image={r.key} current={r.key}>
+  <h1>{s.label}</h1>
+  <p class="lead">{s.metrics.sufficient && `쇼핑 클릭은 최근 8주 ${signedPct(s.metrics.growth8w, 1)}. `}{line}</p>
+  <p class="muted"><a href="/">첫 화면</a>, <a href={`/category/${r.key}/`}>{shortName(r)} 판정</a></p>
+  <Plan item={item} all={all} risingIds={risingIds} />
+</Base>
+<style>
+  .lead { margin: 4px 0 0; font-size: 17px; }
+</style>

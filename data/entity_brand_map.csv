@@ -973,6 +973,11 @@ JMW 판고데기,JMW,alias,1
 JMW 프리피,JMW,alias,1
 JMW 플린 항공모터,JMW,alias,1
 JMW블로우셋 PRO,JMW,alias,1
+제이엠더블유 MG1700,JMW,alias,1
+제이엠더블유 MG1800,JMW,alias,1
+제이엠더블유 에어비 MC4A01A,JMW,alias,1
+제이엠더블유 케어 부스터 BLDC 드라이어,JMW,alias,1
+제이엠더블유 팬텀 프라임 MS6003C,JMW,alias,1
 JO-M8101OV,JO-M8101OV,first_token,1
 JONR T5 Pro Gen 2,JONR,first_token,7
 JONR X9 Pro,JONR,first_token,2
@@ -2171,7 +2176,6 @@ Ruark R410,Ruark,first_token,1
 Rule 1 Proteins,Rule,first_token,1
 Rywob,Rywob,first_token,1
 S/O 캘밍 (Calming),S,first_token,1
-S10 MaxV Slim,S10,first_token,1
 S2725QC,S2725QC,first_token,3
 S90/S95 라인,S90,first_token,1
 S95 시리즈,S95,first_token,1
@@ -4505,6 +4509,7 @@ Roborock F25 series,로보락,alias,1
 Roborock Q5 Pro+,로보락,alias,1
 Roborock Q8 series,로보락,alias,1
 Roborock Qrevo Edge 3 Pro,로보락,alias,1
+S10 MaxV Slim,로보락,override,1
 로보락 (Roborock) Q8 Max Pro+,로보락,alias,1
 로보락 11kg·6kg,로보락,alias,1
 로보락 F25 Ace Combo,로보락,alias,1
@@ -10545,11 +10550,6 @@ Inglesina Quid³,잉글레시나,alias,26
 제이씨현 BG2451GF,제이씨현,first_token,1
 제이씨현 ED2732HF,제이씨현,first_token,1
 제이엘유 림핏프로,제이엘유,first_token,1
-제이엠더블유 MG1700,제이엠더블유,first_token,1
-제이엠더블유 MG1800,제이엠더블유,first_token,1
-제이엠더블유 에어비 MC4A01A,제이엠더블유,first_token,1
-제이엠더블유 케어 부스터 BLDC 드라이어,제이엠더블유,first_token,1
-제이엠더블유 팬텀 프라임 MS6003C,제이엠더블유,first_token,1
 제이큐 미오 연어 키튼,제이큐,first_token,1
 제이큐 미오 참치 키튼,제이큐,first_token,1
 제이큐 미오 참치·연어 키튼 건식 사료,제이큐,first_token,1

@@ -41,6 +41,8 @@ export interface Answer {
   /** 언급된 엔티티 이름 (원시 건수 확인용) */
   entities: { id: string; slug?: string; name: string; brand: string; method: string; isBrand?: boolean }[];
   citationTypes: string[];
+  /** 인용한 사이트 (중복 제거) */
+  sources: { domain: string; type: string }[];
 }
 
 export interface QuestionResultBody {
@@ -55,6 +57,18 @@ export interface QuestionResultBody {
   }[];
 }
 
+/** 같은 사이트의 PC·모바일 주소와 블로그별 주소를 하나로 모은다 */
+export function siteOf(domain: string): string {
+  const d = domain.toLowerCase().replace(/^(www|m|v3)\./, "");
+  return d.endsWith(".tistory.com") ? "tistory.com" : d;
+}
+
+function sourcesOf(citations: { type: string | null; domain: string }[]): Answer["sources"] {
+  const seen = new Map<string, string>();
+  for (const c of citations) if (c.domain && !seen.has(siteOf(c.domain))) seen.set(siteOf(c.domain), c.type ?? "unclassified");
+  return [...seen].map(([domain, type]) => ({ domain, type }));
+}
+
 /** 질문 결과 한 건 → 답변 목록. 실패한 응답과 은퇴 서비스는 뺀다. 빈 답변(언급 0)은 답변 수에 포함한다. */
 export function toAnswers(body: QuestionResultBody, weights: Record<Slot, number>, resolver: BrandResolver): Answer[] {
   const out: Answer[] = [];
@@ -65,7 +79,7 @@ export function toAnswers(body: QuestionResultBody, weights: Record<Slot, number
     const brands = [...new Set(entities.filter((e) => e.method !== "not_brand" && e.brand).map((e) => e.brand))];
     out.push({
       week: body.week_start, question: body.question.slug, slot, weight: weights[slot] ?? 0,
-      brands, entities, citationTypes: (r.citations ?? []).map((c) => c.type ?? "unclassified"),
+      brands, entities, citationTypes: (r.citations ?? []).map((c) => c.type ?? "unclassified"), sources: sourcesOf(r.citations ?? []),
     });
   }
   return out;

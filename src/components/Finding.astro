@@ -3,8 +3,8 @@
 import { signedPct } from "@/lib/format";
 import { brandLink, genrankQuestionUrl } from "@/lib/genrank";
 import { findingNote, type Rising } from "@/lib/view";
-interface Props { item: Rising }
-const { item } = Astro.props;
+interface Props { item: Rising; plan: boolean }
+const { item, plan } = Astro.props;
 const { r, s, regular } = item;
 const brand = brandLink(r, s.topBrand);
 const questions = s.questionSlugs.map((slug) => ({ slug, text: r.openQuestions.find((q) => q.slug === slug)?.text ?? s.label }));
@@ -13,6 +13,7 @@ const questions = s.questionSlugs.map((slug) => ({ slug, text: r.openQuestions.f
   <div class="item">
     <h2><a href={`/category/${r.key}/#items`}>{s.label}</a></h2>
     <p>쇼핑 클릭 <strong>{signedPct(s.metrics.growth8w)}</strong></p>
+    {plan && <a class="btn line" href={`/item/${s.questionSlugs[0]}/`} data-item={s.questionSlugs[0]}>검토안 만들기</a>}
   </div>
   <div class="ai">
     <p class="hit">{brand ? <a {...brand}>{s.topBrand}</a> : s.topBrand} <span>AI 답변 {s.answers}번 중 <strong>{s.topBrandAnswers}번</strong></span></p>
@@ -28,6 +29,7 @@ const questions = s.questionSlugs.map((slug) => ({ slug, text: r.openQuestions.f
   h2 a:hover { text-decoration: underline; }
   p { margin: 0; }
   .item p { margin-top: 2px; }
+  .btn { margin-top: 12px; text-decoration: none; }
   .hit { font-size: 17px; font-weight: 600; }
   .hit span { margin-left: 6px; font-size: 15px; font-weight: 400; }
   .ticks { display: flex; gap: 3px; max-width: 420px; margin: 8px 0; }
@@ -37,7 +39,8 @@ const questions = s.questionSlugs.map((slug) => ({ slug, text: r.openQuestions.f
   .src { margin-top: 2px; color: var(--sub); font-size: 14px; }
   @media (max-width: 860px) {
     li { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; }
-    .item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; }
+    .btn { grid-column: 1 / -1; margin-top: 8px; }
     .item p { margin: 0; white-space: nowrap; }
     h2 { font-size: 18px; }
     .src a { display: inline-block; padding: 4px 0; }
