@@ -3,33 +3,44 @@ import Base from "@/layouts/Base.astro";
 import BarList from "@/components/BarList.astro";
 import Check from "@/components/Check.astro";
 import DemandChart from "@/components/DemandChart.astro";
+import Finding from "@/components/Finding.astro";
 import VerdictBadge from "@/components/VerdictBadge.astro";
 import { loadFeed } from "@/data/load";
 import { pct, signedPct } from "@/lib/format";
-import { byDistance, distance, historyLine, homeHeadline, risingItems, shortName } from "@/lib/view";
+import { brandLink, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank";
+import { byDistance, distance, findingExamples, findingTitle, historyLine, homeHeadline, lastYearNote, REGULAR_SHARE, risingItems, shortName } from "@/lib/view";
 const feed = await loadFeed();
 const list = byDistance(feed.reports);
 const near = list[0];
 const head = homeHeadline(list);
 const changed = list.filter((r) => r.previousVerdict && r.previousVerdict !== r.verdict);
-const rising = risingItems(list, 6);
+const rising = risingItems(list);
+const finding = findingTitle(rising);
+const title = finding ?? (near ? `이번 주 ${head.title}` : "아직 계산된 판정이 없어요");
+const week = feed.asOfWeek && `${Number(feed.asOfWeek.slice(5, 7))}월 ${Number(feed.asOfWeek.slice(8, 10))}일 주`;
 const nearTitle = near && (near.verdict === "open" ? `진입 기회: ${shortName(near)}` : distance(near) === Infinity ? shortName(near) : `가장 가까운 곳: ${shortName(near)}`);
 ---
-<Base title="이번 주 판정">
-  {near && <p slot="say" class="say"><strong>이번 주 {head.title}.</strong> {head.lead}</p>}
-  <div class="intro">
-    <h1>{near ? `이번 주 ${head.title}` : "아직 계산된 판정이 없어요"}</h1>
-    <p class="lead">{near ? head.lead : "주간 계산이 처음 끝나면 이곳에 카테고리별 판정이 표시돼요."}</p>
+<Base title={finding ?? "이번 주 판정"}>
+  <div class="first">
+    <h1>{title}</h1>
+    <p class="lead">다음에 낼 제품을 고르는 브랜드 담당자가, 품목을 정하기 전에 보는 화면이에요. 쇼핑 수요가 느는 품목과, 그 품목의 AI 답변에 자주 나오는 브랜드를 나란히 보여 줘요.</p>
+    {feed.error && <p class="notice">데이터를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>}
+    {feed.stale && <p class="notice">이번 주 측정이 아직 반영되지 않았어요. 아래는 {feed.asOfWeek} 주 기준이에요.</p>}
+    {!near && <p class="muted">주간 계산이 처음 끝나면 이곳에 카테고리별 판정이 표시돼요.</p>}
+    {rising.length > 0 && (
+      <>
+        <ul class="finds">{findingExamples(rising).map((x) => <Finding item={x} />)}</ul>
+        <p class="basis">{week} 측정. 쇼핑 클릭은 최근 8주를 직전 8주와 견준 값이고, {lastYearNote(rising)} 단골 브랜드는 AI 6곳의 최근 4주 답변 가운데 {pct(REGULAR_SHARE)} 이상에 나온 브랜드예요. <a href="#rising">{rising.length}개 품목 모두 보기</a></p>
+      </>
+    )}
   </div>
-  <p class="what">쇼핑 수요가 늘고, AI가 아직 여러 브랜드를 고루 언급하는 카테고리를 ‘진입 기회’로 표시해요. AI 서비스 6곳의 답변과 네이버 쇼핑 클릭으로 매주 {list.length || 20}곳을 판정합니다.</p>
-
-  {feed.error && <p class="notice">데이터를 불러오지 못했어요. 잠시 후 다시 확인해 주세요.</p>}
-  {feed.stale && <p class="notice">이번 주 측정이 아직 반영되지 않았어요. 아래는 {feed.asOfWeek} 주 기준이에요.</p>}
 
   {near && (
-    <>
+    <div class="rest">
       <section>
-        <div class="ti"><h2>{nearTitle}</h2><VerdictBadge verdict={near.verdict} />{historyLine(near) && <span class="muted">{historyLine(near)}</span>}<a href={`/category/${near.key}/`}>근거와 다음 할 일 보기</a></div>
+        <h2 class="big">이번 주 {head.title}</h2>
+        <p class="what">쇼핑 수요가 늘고, AI가 아직 여러 브랜드를 고루 언급하는 카테고리를 ‘진입 기회’로 표시해요. AI 서비스 6곳의 답변과 네이버 쇼핑 클릭으로 매주 {list.length}곳을 판정합니다.</p>
+        <div class="ti"><h3>{nearTitle}</h3><VerdictBadge verdict={near.verdict} />{historyLine(near) && <span class="muted">{historyLine(near)}</span>}<a href={`/category/${near.key}/`}>근거와 다음 할 일 보기</a></div>
         <Check report={near} />
         <div class="duo">
           <div>
@@ -39,48 +50,70 @@ const nearTitle = near && (near.verdict === "open" ? `진입 기회: ${shortName
           </div>
           <div>
             <h3>AI가 언급한 브랜드</h3>
-            <p class="sub">최근 4주 답변 {near.level.unweighted.nAnswers}건, 전체 언급 중 비중이에요.</p>
-            <BarList ariaLabel="브랜드별 언급 비중" rows={near.topBrands.slice(0, 8).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1) }))} />
+            <p class="sub">최근 4주 답변 <a href={genrankCategoryUrl(near.key)} title={`GenRank.com의 ${near.name} 페이지`}>{near.level.unweighted.nAnswers}건</a>, 전체 언급 중 비중이에요.</p>
+            <BarList ariaLabel="브랜드별 언급 비중" rows={near.topBrands.slice(0, 8).map((b) => ({ label: b.brand, value: b.share, display: pct(b.share, 1), href: brandLink(near, b.brand)?.href, linkTitle: brandLink(near, b.brand)?.title }))} />
           </div>
         </div>
       </section>
-      <div class="duo">
-        {rising.length > 0 && (
-          <section>
-            <h2>쇼핑 수요가 많이 오른 품목</h2>
-            <p class="sub">최근 8주 증감. 계절 요인으로 오른 품목은 뺐어요.</p>
-            <table>
-              <thead><tr><th>품목</th><th>카테고리</th><th class="num">8주 증감</th></tr></thead>
-              <tbody>{rising.map(({ r, s }) => <tr><th scope="row">{s.label}</th><td><a href={`/category/${r.key}/#items`}>{shortName(r)}</a></td><td class="num">{signedPct(s.metrics.growth8w, 1)}</td></tr>)}</tbody>
-            </table>
-          </section>
-        )}
+      {rising.length > 0 && (
         <section>
-          <h2>지난주와 판정이 바뀐 곳</h2>
-          <p class="sub">{changed.length ? `${list.length}곳 가운데 ${changed.length}곳이 바뀌었어요.` : "이번 주에는 바뀐 곳이 없어요."}</p>
-          {changed.length > 0 && (
-            <table>
-              <thead><tr><th>카테고리</th><th>지난주</th><th>이번 주</th></tr></thead>
-              <tbody>{changed.map((r) => <tr><th scope="row"><a href={`/category/${r.key}/`}>{shortName(r)}</a></th><td><VerdictBadge verdict={r.previousVerdict!} /></td><td><VerdictBadge verdict={r.verdict} /></td></tr>)}</tbody>
-            </table>
-          )}
+          <h2 id="rising">수요가 느는 품목 {rising.length}개</h2>
+          <p class="sub">최근 8주 쇼핑 클릭이 {signedPct(near.thresholds.demandGrowthMin)} 넘게 늘어난 품목이에요. 계절 때문에 늘어난 품목은 뺐어요. 품목마다 질문이 한두 개뿐이라 판정은 내리지 않아요.</p>
+          <table class="rising">
+            <thead><tr><th>품목</th><th>카테고리</th><th class="num">8주 증감</th><th class="num y">작년 같은 때</th><th>AI 1위 브랜드</th><th>나온 답변 (GenRank.com 질문)</th></tr></thead>
+            <tbody>{rising.map(({ r, s, regular }) => (
+              <tr>
+                <th scope="row">{s.label}</th>
+                <td class="c"><a href={`/category/${r.key}/#items`}>{shortName(r)}</a></td>
+                <td class="num">{signedPct(s.metrics.growth8w, 1)}</td>
+                <td class="num y"><span class="k">작년보다 </span>{signedPct(s.metrics.yoy, 1)}</td>
+                <td>{brandLink(r, s.topBrand) ? <a {...brandLink(r, s.topBrand)}>{s.topBrand}</a> : s.topBrand}{regular && <small> 단골</small>}</td>
+                <td class="q">{s.answers}번 중 {s.topBrandAnswers}번 {s.questionSlugs.map((q, i) => <a href={genrankQuestionUrl(q)}>질문{s.questionSlugs.length > 1 && ` ${i + 1}`}</a>)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
         </section>
-      </div>
-    </>
+      )}
+      <section>
+        <h2>지난주와 판정이 바뀐 곳</h2>
+        <p class="sub">{changed.length ? `${list.length}곳 가운데 ${changed.length}곳이 바뀌었어요.` : "이번 주에는 바뀐 곳이 없어요."}</p>
+        {changed.length > 0 && (
+          <table>
+            <thead><tr><th>카테고리</th><th>지난주</th><th>이번 주</th></tr></thead>
+            <tbody>{changed.map((r) => <tr><th scope="row"><a href={`/category/${r.key}/`}>{shortName(r)}</a></th><td><VerdictBadge verdict={r.previousVerdict!} /></td><td><VerdictBadge verdict={r.verdict} /></td></tr>)}</tbody>
+          </table>
+        )}
+      </section>
+    </div>
   )}
 </Base>
 <style>
-  .say { display: none; margin: 0; padding: 0 20px 12px; }
-  .lead { margin: 4px 0 0; font-size: 17px; }
-  .what { margin: 10px 0 0; max-width: 720px; color: var(--sub); }
-  .ti { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 28px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
-  .ti h2 { margin: 0; font-size: 20px; }
+  h1 { font-size: 30px; }
+  .lead { margin: 6px 0 0; max-width: 820px; font-size: 17px; }
+  .finds { list-style: none; margin: 22px 0 0; padding: 0; border-top: 1px solid var(--ink); }
+  .basis { margin: 12px 0 0; max-width: 820px; color: var(--sub); font-size: 14px; }
+  h2.big { margin-top: 52px; font-size: 22px; }
+  .what { margin: 6px 0 0; max-width: 760px; color: var(--sub); }
+  .ti { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin-top: 22px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .ti h3 { margin: 0; font-size: 18px; }
   .ti a { margin-left: auto; }
+  .rising small { color: var(--sub); font-size: 13px; }
+  .q a { margin-left: 8px; }
+  .rising .y { padding-right: 32px; }
+  .k { display: none; }
   @media (max-width: 860px) {
-    .say { display: block; }
-    /* 같은 문장이 목록 위에 있으므로 제목은 화면 낭독기에만 남긴다 */
-    .intro { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .what { margin-top: 0; }
+    h1 { font-size: 25px; }
+    h2.big { margin-top: 36px; }
+    .lead { font-size: 16px; }
     .ti a { margin-left: 0; padding: 8px 0; flex-basis: 100%; }
+  }
+  @media (max-width: 720px) {
+    .rising thead { display: none; }
+    .rising tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .rising :is(th, td) { padding: 0; border: 0; }
+    .rising .c { grid-row: 2; grid-column: 1; }
+    .rising .y { padding-right: 0; color: var(--sub); font-size: 14px; }
+    .rising .k { display: inline; }
+    .rising .q { text-align: right; }
   }
 </style>

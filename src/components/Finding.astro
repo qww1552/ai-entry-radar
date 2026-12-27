@@ -1,0 +1,45 @@
+---
+/** 발견의 근거 한 줄: 품목, 쇼핑 클릭 증감, 답변마다 한 칸씩 채운 1위 브랜드, GenRank 질문 */
+import { signedPct } from "@/lib/format";
+import { brandLink, genrankQuestionUrl } from "@/lib/genrank";
+import { findingNote, type Rising } from "@/lib/view";
+interface Props { item: Rising }
+const { item } = Astro.props;
+const { r, s, regular } = item;
+const brand = brandLink(r, s.topBrand);
+const questions = s.questionSlugs.map((slug) => ({ slug, text: r.openQuestions.find((q) => q.slug === slug)?.text ?? s.label }));
+---
+<li>
+  <div class="item">
+    <h2><a href={`/category/${r.key}/#items`}>{s.label}</a></h2>
+    <p>쇼핑 클릭 <strong>{signedPct(s.metrics.growth8w)}</strong></p>
+  </div>
+  <div class="ai">
+    <p class="hit">{brand ? <a {...brand}>{s.topBrand}</a> : s.topBrand} <span>AI 답변 {s.answers}번 중 <strong>{s.topBrandAnswers}번</strong></span></p>
+    <div class:list={["ticks", { regular }]} aria-hidden="true">{Array.from({ length: s.answers }, (_, i) => <i class:list={{ on: i < s.topBrandAnswers }}></i>)}</div>
+    <p class="note">{findingNote(item)}</p>
+    {questions.map((q) => <p class="src">근거 질문 <a href={genrankQuestionUrl(q.slug)}>{q.text}</a></p>)}
+  </div>
+</li>
+<style>
+  li { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 0 40px; padding: 18px 0; border-bottom: 1px solid var(--line); }
+  h2 { margin: 0; font-size: 20px; line-height: 1.35; }
+  h2 a { text-decoration: none; }
+  h2 a:hover { text-decoration: underline; }
+  p { margin: 0; }
+  .item p { margin-top: 2px; }
+  .hit { font-size: 17px; font-weight: 600; }
+  .hit span { margin-left: 6px; font-size: 15px; font-weight: 400; }
+  .ticks { display: flex; gap: 3px; max-width: 420px; margin: 8px 0; }
+  i { flex: 1; height: 14px; background: var(--line); }
+  .on { background: var(--edge); }
+  .regular .on { background: var(--ink); }
+  .src { margin-top: 2px; color: var(--sub); font-size: 14px; }
+  @media (max-width: 860px) {
+    li { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; }
+    .item { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .item p { margin: 0; white-space: nowrap; }
+    h2 { font-size: 18px; }
+    .src a { display: inline-block; padding: 4px 0; }
+  }
+</style>

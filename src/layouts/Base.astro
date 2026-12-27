@@ -40,8 +40,8 @@ const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfW
   </head>
   <body>
     <a class="skip" href="#main">본문으로 건너뛰기</a>
-    <div class="app">
-      <Sidebar reports={reports} week={weekLabel} current={current} path={path}><slot name="say" /></Sidebar>
+    <div class:list={["app", { home: path === "/" }]}>
+      <Sidebar reports={reports} week={weekLabel} current={current} path={path} />
       <div class="page">
         <main id="main"><slot /></main>
         <SourceFooter asOfWeek={asOfWeek} />
@@ -117,6 +117,13 @@ const weekLabel = asOfWeek && `${Number(asOfWeek.slice(5, 7))}월 ${Number(asOfW
     .app { display: block; }
     .page { padding: 20px 20px 32px; }
     .btn { min-height: 46px; }
+    /* 첫 화면: 메뉴, 발견, 카테고리 목록, 나머지 순서 */
+    .app.home { display: flex; flex-direction: column; align-items: stretch; }
+    .app.home .page, .app.home main { display: contents; }
+    .app.home .first { order: 1; padding: 20px; }
+    .app.home aside .body { order: 2; }
+    .app.home .rest { order: 3; padding: 0 20px; }
+    .app.home footer { order: 4; margin: 36px 20px 32px; }
   }
   @media (max-width: 1000px) { .duo { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 720px) {

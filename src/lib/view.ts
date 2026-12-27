@@ -1,7 +1,7 @@
 /**
  * 계산 결과를 화면 문장과 순서로 옮긴다. 순수 함수이고, 여기서 새 판정을 만들지 않는다.
  */
-import type { CategoryReport } from "@/metrics/report";
+import type { CategoryReport, SubItemReport } from "@/metrics/report";
 import { VERDICT_LABEL, type Verdict } from "@/metrics/verdict";
 import { num, signedPct } from "./format";
 
@@ -95,12 +95,48 @@ export function historyLine(r: Pick<CategoryReport, "history">): string | null {
   return before > 1 ? `지난주까지 ${before}주 연속 ${past}` : `지난주에는 ${past}`;
 }
 
-/** 품목 단위로 많이 오른 순서. 계절 요인과 표본 부족은 뺀다 */
-export function risingItems(reports: CategoryReport[], n: number) {
+/** 한 브랜드가 품목 답변의 이만큼 이상에 나오면 "단골 브랜드"가 있다고 본다. 첫 화면에도 같은 값을 적는다 */
+export const REGULAR_SHARE = 0.8;
+export interface Rising { r: CategoryReport; s: SubItemReport; share: number; regular: boolean }
+
+/** 쇼핑 클릭이 기준보다 더 는 품목, 많이 는 순서. 계절 요인, 표본 부족, AI 답변이 없는 품목은 뺀다 */
+export function risingItems(reports: CategoryReport[]): Rising[] {
   return reports
-    .flatMap((r) => r.subItems.filter((s) => s.metrics.sufficient && !s.metrics.seasonalOnly && (s.metrics.growth8w ?? 0) > 0).map((s) => ({ r, s })))
-    .sort((a, b) => b.s.metrics.growth8w! - a.s.metrics.growth8w!)
-    .slice(0, n);
+    .flatMap((r) => r.subItems
+      .filter((s) => s.metrics.sufficient && !s.metrics.seasonalOnly && (s.metrics.growth8w ?? 0) > r.thresholds.demandGrowthMin && s.answers > 0 && s.topBrand)
+      .map((s) => { const share = s.topBrandAnswers / s.answers; return { r, s, share, regular: share >= REGULAR_SHARE }; }))
+    .sort((a, b) => b.s.metrics.growth8w! - a.s.metrics.growth8w!);
+}
+
+/** 첫 화면의 발견. 는 품목이 없으면 null */
+export function findingTitle(items: Rising[]): string | null {
+  const n = items.length, k = items.filter((x) => x.regular).length;
+  if (!n) return null;
+  if (k === 0) return `수요가 느는 품목 ${n}개에는 아직 AI의 단골 브랜드가 없어요`;
+  if (k === n) return n === 1 ? "수요가 느는 품목 1개에는 이미 AI의 단골 브랜드가 있어요" : `수요가 느는 품목 ${n}개 모두 AI의 단골 브랜드가 있어요`;
+  return `수요가 느는 품목 ${n}개 중 ${k}개는 AI의 단골 브랜드가 있어요`;
+}
+
+/** 근거로 보여 줄 품목: 단골이 있는 품목 가운데 많이 는 둘과, 1위 브랜드의 비중이 가장 낮은 하나 */
+export function findingExamples(items: Rising[]): Rising[] {
+  const regular = items.filter((x) => x.regular), loose = items.filter((x) => !x.regular).sort((a, b) => a.share - b.share);
+  const picked = [...regular.slice(0, loose.length ? 2 : 3), ...loose.slice(0, regular.length ? 1 : 3)];
+  return picked.length ? picked : items.slice(0, 3);
+}
+
+/** 품목 하나로 좁혔을 때와 카테고리 전체를 견준 한 문장 */
+export function findingNote({ r, s, regular }: Rising): string {
+  if (!regular) return "1위 브랜드도 빠지는 답변이 많아서 상대적으로 틈이 있어요.";
+  const total = r.level.unweighted.nAnswers, all = r.topBrands.find((b) => b.brand === s.topBrand), name = shortName(r);
+  if (r.topBrands[0]?.brand === s.topBrand) return `${name} 전체에서도 가장 많이 나온 브랜드예요 (${total}번 중 ${all!.answers}번).`;
+  return all ? `${name} 전체로 보면 ${total}번 중 ${all.answers}번뿐이라, 품목으로 좁혀야 보여요.` : `${name} 전체 상위 브랜드에는 없어서, 품목으로 좁혀야 보여요.`;
+}
+
+/** 는 품목이 작년 같은 때와 견줘 어떤지. 덜한 품목이 없으면 null */
+export function lastYearNote(items: Rising[]): string | null {
+  const down = items.filter((x) => (x.s.metrics.yoy ?? 0) < 0).length;
+  if (!down) return null;
+  return `${down === items.length ? (down === 1 ? "이 품목도" : `${down}개 모두`) : `${items.length}개 중 ${down}개는`} 작년 같은 때보다는 클릭이 적어요.`;
 }
 
 /** 상세 화면의 결론 두 문장 */

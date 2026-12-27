@@ -3,7 +3,8 @@ import Base from "@/layouts/Base.astro";
 import { loadThresholds } from "@/lib/thresholds";
 import { loadMapping } from "@/lib/mapping";
 import { genrankCategoryUrl } from "@/lib/genrank";
-import { MATCH_LABEL, signedPct } from "@/lib/format";
+import { MATCH_LABEL, pct, signedPct } from "@/lib/format";
+import { REGULAR_SHARE } from "@/lib/view";
 import { SLOTS } from "@/metrics/answers";
 const th = loadThresholds();
 const mapping = loadMapping();
@@ -58,6 +59,7 @@ const mapping = loadMapping();
       <tr><td>전년 동기 대비</td><td>최근 8주 평균 / 52주 전 같은 8주 평균 − 1</td></tr>
       <tr><td>계절 요인 거르기</td><td>작년 같은 시기에도 기준을 넘게 올랐다면, 작년 증가를 뺀 증가율 (1 + 올해) / (1 + 작년) − 1 이 {signedPct(th.demandGrowthMin)}를 넘을 때만 수요 증가로 봅니다. 넘지 못하면 "계절 요인"으로 표시하고 증가로 치지 않습니다</td></tr>
       <tr><td>세부 품목 수요</td><td>카테고리마다 품목 키워드를 5개까지 한 번에 받아 같은 식으로 계산합니다 (<code>data/sub_items.csv</code>). 최근 16주에 빈 주가 있거나 지수가 1 미만이면 숫자를 내지 않습니다</td></tr>
+      <tr><td>AI의 단골 브랜드</td><td>그 품목을 묻는 질문의 최근 4주 답변 가운데 {pct(REGULAR_SHARE)} 이상에 나온 브랜드. 첫 화면은 쇼핑 클릭이 {signedPct(th.demandGrowthMin)} 넘게 늘고 계절 요인이 아닌 품목에서만 셉니다. 한 브랜드가 얼마나 자주 나오는지 보여 줄 뿐, 진입 판정에는 쓰지 않습니다</td></tr>
     </tbody>
   </table></div>
 
