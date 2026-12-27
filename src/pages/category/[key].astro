@@ -9,7 +9,7 @@ import NextSteps from "@/components/NextSteps.astro";
 import BarList from "@/components/BarList.astro";
 import { loadFeed } from "@/data/load";
 import type { CategoryReport } from "@/metrics/report";
-import { genrankCategoryUrl, genrankEntityUrl, genrankQuestionUrl } from "@/lib/genrank";
+import { brandLink as brandLinkOf, genrankCategoryUrl, genrankQuestionUrl } from "@/lib/genrank";
 import { headline, historyLine } from "@/lib/view";
 import { num, pct, signedPct, shortWeek, CITATION_LABEL, MATCH_LABEL } from "@/lib/format";
 
@@ -20,11 +20,7 @@ export async function getStaticPaths() {
 interface Props { r: CategoryReport; all: CategoryReport[] }
 const { r, all } = Astro.props;
 const sourceUrl = genrankCategoryUrl(r.key);
-/** 브랜드 이름에 붙일 GenRank.com 원본 페이지 (브랜드 페이지가 없으면 대표 제품 페이지라, 이름을 title 로 알린다) */
-const brandLink = (brand: string | null) => {
-  const p = brand ? r.brandPages?.[brand] : undefined;
-  return p ? { href: genrankEntityUrl(p.slug), title: `GenRank.com의 ${p.name} 페이지` } : null;
-};
+const brandLink = (brand: string | null) => brandLinkOf(r, brand);
 const th = r.thresholds;
 const lw = r.level.weighted, lu = r.level.unweighted;
 const tw = r.trend.weighted;

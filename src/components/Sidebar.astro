@@ -3,6 +3,7 @@
 import type { CategoryReport } from "@/metrics/report";
 import { VERDICT_LABEL } from "@/metrics/verdict";
 import { signedPct } from "@/lib/format";
+import { genrankCategoryUrl } from "@/lib/genrank";
 import { byDistance, shortName, SITE_NAME } from "@/lib/view";
 interface Props { reports: CategoryReport[]; week: string | null; current?: string; path: string }
 const { reports, week, current, path } = Astro.props;
@@ -20,7 +21,6 @@ const home = path === "/";
   </header>
   <div class="body">
     <input type="search" placeholder="품목이나 브랜드 찾기" aria-label="카테고리, 품목, 브랜드 찾기" autocomplete="off" data-search />
-    <slot />
     {list.length > 0 && (
       <div class="list" data-list>
         <div class="row hd" role="group" aria-label="목록 순서">
@@ -36,11 +36,11 @@ const home = path === "/";
               const terms = [...r.subItems.map((s) => ["품목", s.label]), ...r.topBrands.slice(0, 12).map((b) => ["브랜드", b.brand])];
               return (
                 <li data-name={`${r.name} ${shortName(r)}`.toLowerCase()} data-terms={JSON.stringify(terms)} data-g={dm.sufficient ? dm.growth8w : -9} data-e={eff ?? -1}>
-                  <a class="row" href={`/category/${r.key}/`} aria-current={r.key === current ? "page" : undefined} title={r.name}>
-                    <span class="n">{shortName(r)}<small data-hit hidden></small></span>
+                  <div class:list={["row", { on: r.key === current }]}>
+                    <a class="n" href={`/category/${r.key}/`} aria-current={r.key === current ? "page" : undefined} title={r.name}>{shortName(r)}<small data-hit hidden></small></a>
                     <span><span class="sr">쇼핑 수요 </span>{dm.sufficient ? signedPct(dm.growth8w, 1) : "–"}</span>
-                    <span><span class="sr">AI가 언급한 브랜드 </span>{eff === null ? "–" : Math.round(eff)}<span class="sr">개</span></span>
-                  </a>
+                    {eff === null ? <span>–</span> : <a class="src" href={genrankCategoryUrl(r.key)} title={`GenRank.com의 ${r.name} 페이지`}><span class="sr">AI가 언급한 브랜드 </span>{Math.round(eff)}<span class="sr">개, GenRank.com 원본</span></a>}
+                  </div>
                 </li>
               );
             })}</ul>
@@ -49,7 +49,7 @@ const home = path === "/";
         <ul data-flat hidden></ul>
         <p class="none" data-none hidden>맞는 카테고리가 없어요. 다른 이름으로 찾아보세요.</p>
         <p class="sr" role="status" data-status></p>
-        <p class="key">{week && `${week}. `}쇼핑 수요는 네이버 쇼핑 클릭의 최근 8주 증감, 브랜드는 AI가 고루 언급한 브랜드 수예요.</p>
+        <p class="key">{week && `${week}. `}쇼핑 수요는 네이버 쇼핑 클릭의 최근 8주 증감, 브랜드는 AI가 고루 언급한 브랜드 수예요. 브랜드 숫자를 누르면 GenRank.com 원본이 열려요.</p>
       </div>
     )}
   </div>
@@ -138,13 +138,19 @@ const home = path === "/";
   .hd button[aria-pressed="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
   h2 { margin: 0; padding: 12px 18px 3px; font-size: 13px; font-weight: 400; color: var(--sub); }
   ul { list-style: none; margin: 0; padding: 0; }
-  a.row { color: var(--ink); text-decoration: none; }
-  a.row:hover { background: #E7E7E3; }
-  a.row[aria-current] { background: var(--ink); color: #fff; }
-  a.row[aria-current] .n { font-weight: 600; }
-  a.row:focus-visible, .hd button:focus-visible { outline-offset: -2px; }
+  /* 줄 전체가 카테고리 링크이고, 브랜드 숫자만 그 위에 얹힌 원본 링크다 */
+  li .row { position: relative; }
+  .n { color: inherit; text-decoration: none; }
+  .n::after { content: ""; position: absolute; inset: 0; }
+  li .row:hover { background: #E7E7E3; }
+  li .row.on { background: var(--ink); color: #fff; }
+  .on .n { font-weight: 600; }
+  .src { position: relative; z-index: 1; margin: -6px -18px -6px 0; padding: 6px 18px 6px 0; color: inherit; }
+  .n:focus-visible { outline: 0; }
+  .n:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .src:focus-visible, .hd button:focus-visible { outline-offset: -2px; }
   small { display: block; font-size: 13px; color: var(--sub); }
-  [aria-current] small { color: #D0D0CB; }
+  .on small { color: #D0D0CB; }
   .none, .key { margin: 0; padding: 16px 18px; font-size: 14px; color: var(--sub); }
   .key { margin-top: 14px; padding: 12px 18px 24px; border-top: 1px solid var(--line); font-size: 13px; }
   @media (max-width: 860px) {
@@ -158,6 +164,11 @@ const home = path === "/";
     .hd { padding-top: 0; padding-bottom: 0; }
     .hd button { padding: 12px 0; }
     .n { font-size: 16px; }
+    .src { margin: -10px -20px -10px 0; padding: 10px 20px 10px 0; }
+    /* 첫 화면은 발견을 목록보다 먼저 보여 준다. 순서는 Base 의 .app 에서 정한다 */
+    aside.home { display: contents; }
+    aside.home header, aside.home .body { background: var(--side); }
+    aside.home .body { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding-top: 14px; }
     h2 { padding: 14px 20px 4px; }
     .none, .key { padding-left: 20px; padding-right: 20px; }
   }
